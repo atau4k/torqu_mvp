@@ -106,10 +106,12 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
         <div className="bg-[#8B1E1E] text-white p-4 flex items-center justify-between">
           <div>
             <h3 className="font-bold text-base font-['Cinzel',serif]">
-              Жаңы мал кошуу (Сатуучу)
+              {language === "ky" ? "Жаңы мал кошуу (Сатуучу)" : "Добавить скот (Продавец)"}
             </h3>
             <p className="text-[11px] text-white/80">
-              Ветеринардык тастыктамасы бар малды базарга жайгаштыруу
+              {language === "ky"
+                ? "Ветеринардык тастыктамасы бар малды базарга жайгаштыруу"
+                : "Публикация скота с проверенным ветеринарным паспортом"}
             </p>
           </div>
           <button
@@ -123,7 +125,9 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
           <div>
-            <label className="block font-semibold text-[#4A453E] mb-1">Аталышы</label>
+            <label className="block font-semibold text-[#4A453E] mb-1">
+              {language === "ky" ? "Аталышы" : "Название лота"}
+            </label>
             <input
               type="text"
               value={titleKy}
@@ -135,20 +139,24 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">Түрү</label>
+              <label className="block font-semibold text-[#4A453E] mb-1">
+                {language === "ky" ? "Түрү" : "Категория"}
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as any)}
                 className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs"
               >
-                <option value="bulls">Бука</option>
-                <option value="cows">Уй</option>
-                <option value="sheep">Кой / Кочкор</option>
-                <option value="horses">Жылкы</option>
+                <option value="bulls">{language === "ky" ? "Бука" : "Бык"}</option>
+                <option value="cows">{language === "ky" ? "Уй" : "Корова"}</option>
+                <option value="sheep">{language === "ky" ? "Кой / Кочкор" : "Баран / Овца"}</option>
+                <option value="horses">{language === "ky" ? "Жылкы" : "Лошадь"}</option>
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">Тукуму</label>
+              <label className="block font-semibold text-[#4A453E] mb-1">
+                {language === "ky" ? "Тукуму" : "Порода"}
+              </label>
               <input
                 type="text"
                 value={breed}
@@ -161,7 +169,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block font-semibold text-[#4A453E] mb-1">
-                Тирүүлөй салмак (кг)
+                {language === "ky" ? "Тирүүлөй салмак (кг)" : "Живой вес (кг)"}
               </label>
               <input
                 type="number"
@@ -172,7 +180,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
             </div>
             <div>
               <label className="block font-semibold text-[#4A453E] mb-1">
-                Баасы (KGS)
+                {language === "ky" ? "Баасы (KGS)" : "Цена (KGS)"}
               </label>
               <input
                 type="number"
@@ -185,7 +193,9 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">Аймак</label>
+              <label className="block font-semibold text-[#4A453E] mb-1">
+                {language === "ky" ? "Аймак" : "Регион"}
+              </label>
               <select
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
@@ -193,13 +203,15 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
               >
                 {REGIONS.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.nameKy}
+                    {language === "ky" ? r.nameKy : r.nameRu}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">Так дареги</label>
+              <label className="block font-semibold text-[#4A453E] mb-1">
+                {language === "ky" ? "Так дареги" : "Точный адрес"}
+              </label>
               <input
                 type="text"
                 value={location}
@@ -211,7 +223,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
 
           <div>
             <label className="block font-semibold text-[#4A453E] mb-1">
-              КР Вет-паспорт / Тастыктама номери
+              {language === "ky" ? "КР Вет-паспорт / Тастыктама номери" : "Номер вет-паспорта / сертификата КР"}
             </label>
             <input
               type="text"
@@ -222,7 +234,9 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-[#4A453E] mb-1">Сүрөт URL</label>
+            <label className="block font-semibold text-[#4A453E] mb-1">
+              {language === "ky" ? "Сүрөт URL" : "Ссылка на фото"}
+            </label>
             <input
               type="url"
               value={imageUrl}
@@ -236,7 +250,9 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
             disabled={isSubmitting}
             className="w-full py-3 rounded-xl bg-[#8B1E1E] hover:bg-[#781717] text-white font-bold text-xs shadow-md mt-2"
           >
-            {isSubmitting ? "Сакталууда..." : "Базарга жарыялоо"}
+            {isSubmitting
+              ? (language === "ky" ? "Сакталууда..." : "Сохранение...")
+              : (language === "ky" ? "Базарга жарыялоо" : "Опубликовать на маркете")}
           </button>
         </form>
       </div>

@@ -207,14 +207,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 <div>
                   <div className="flex items-start justify-between gap-1">
                     <h3 className="font-bold text-sm text-[#1E1B18] line-clamp-1 group-hover:text-[#8B1E1E] transition-colors">
-                      {item.titleKy}
+                      {language === "ky" ? item.titleKy : (item.titleRu || item.title)}
                     </h3>
                   </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-[#6B655D] mt-1">
+                  <div className="flex items-center gap-2 text-[11px] text-[#6B655D] mt-1 flex-wrap">
                     <span className="flex items-center gap-1">
                       <Scale className="w-3 h-3 text-[#888177]" />
-                      <strong>{item.liveWeightKg} кг</strong> (эт: ~{item.cleanMeatKg} кг)
+                      <strong>{item.liveWeightKg} кг</strong> ({language === "ky" ? "эт" : "мясо"}: ~{item.cleanMeatKg} кг)
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-0.5 text-amber-600 font-semibold">
@@ -224,15 +224,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1 text-[11px] text-[#888177] mt-1">
-                    <MapPin className="w-3 h-3 text-[#8B1E1E]" />
-                    <span className="line-clamp-1">{item.location}</span>
+                    <MapPin className="w-3 h-3 text-[#8B1E1E] flex-shrink-0" />
+                    <span className="line-clamp-1">
+                      {language === "ky" ? (item.regionKy || item.location) : (item.regionRu || item.location)}
+                    </span>
                   </div>
                 </div>
 
                 {/* Footer: Price & Quick Action */}
                 <div className="pt-2 border-t border-[#F0EAE1] flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-[#888177] block leading-none mb-0.5">Баасы:</span>
+                    <span className="text-[10px] text-[#888177] block leading-none mb-0.5">
+                      {language === "ky" ? "Баасы:" : "Цена:"}
+                    </span>
                     <span className="text-base font-bold text-[#8B1E1E]">
                       {item.priceKgs.toLocaleString()} KGS
                     </span>
@@ -240,6 +244,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
                   <button
                     id={`btn-card-view-${item.id}`}
+                    type="button"
                     className="px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#8B1E1E] text-[#1E1B18] hover:text-white font-semibold text-xs border border-[#D5CEC2] transition-all"
                   >
                     {language === "ky" ? "Паспорт" : "Паспорт"}

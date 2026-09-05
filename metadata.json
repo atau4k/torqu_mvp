@@ -1,5 +1,5 @@
 {
-  "name": "MAL-CONSULT | Кыргызстан мал базары & AI-Аксакал",
+  "name": "Torqu (Төркү) | Кыргызстан мал базары & AI-Аксакал",
   "description": "Платформа оцифровки покупки, ветеринарной проверки и логистики скота в Кыргызстане с AI-Аксакалом и проверенными фермерами",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

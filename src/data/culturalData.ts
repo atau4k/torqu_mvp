@@ -60,8 +60,8 @@ export const SAMPLE_QUESTIONS = [
 
 export const TRANSLATIONS = {
   ky: {
-    brandName: "MAL-CONSULT",
-    subBrand: "MAL-TANDOO",
+    brandName: "Torqu (Төркү)",
+    subBrand: "Төркү • Вет-көзөмөл",
     tagline: "Кыргызстанда мал соодасынын ишенимдүү санариптик платформасы",
     independentExpertise: "Көз карандысыз ветеринардык экспертиза, адилет баалар жана салтты урматтоо",
     roleBuyer: "Сатып алуучу",
@@ -109,8 +109,8 @@ export const TRANSLATIONS = {
     verifyBtn: "Текшерүү",
   },
   ru: {
-    brandName: "MAL-CONSULT",
-    subBrand: "MAL-TANDOO",
+    brandName: "Torqu (Төркү)",
+    subBrand: "Төркү • Вет-контроль",
     tagline: "Цифровое доверие для рынка скота в Кыргызстане",
     independentExpertise: "Независимая экспертиза, честные цены и уважение к обычаям",
     roleBuyer: "Покупатель",
@@ -158,8 +158,8 @@ export const TRANSLATIONS = {
     verifyBtn: "Проверить",
   },
   en: {
-    brandName: "MAL-CONSULT",
-    subBrand: "MAL-TANDOO",
+    brandName: "Torqu (Төркү)",
+    subBrand: "Torqu • Vet-Control",
     tagline: "Digital trust for the livestock market in Kyrgyzstan",
     independentExpertise: "Independent expertise, fair prices and respect for traditions",
     roleBuyer: "Buyer",

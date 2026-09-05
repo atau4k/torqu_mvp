@@ -53,12 +53,12 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] bg-[#D97706] text-white px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-              B2B Фермердик панель
+              {language === "ky" ? "B2B Фермердик панель" : "B2B Кабинет фермера"}
             </span>
             <span className="text-xs text-[#A89F91]">«Ала-Тоо Берекеси» КХ</span>
           </div>
           <h2 className="text-base sm:text-lg font-bold mt-1 font-['Cinzel',serif]">
-            Фермердин жеке кабинети
+            {language === "ky" ? "Фермердин жеке кабинети" : "Личный кабинет фермера"}
           </h2>
         </div>
 
@@ -68,22 +68,28 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
           className="px-3.5 py-2 rounded-xl bg-[#8B1E1E] hover:bg-[#A82424] text-white text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
         >
           <PlusCircle className="w-4 h-4" />
-          <span>Жаңы мал кошуу</span>
+          <span>{language === "ky" ? "Жаңы мал кошуу" : "Добавить скот"}</span>
         </button>
       </div>
 
-      {/* 4 Metric Stats Cards (as in mockup image) */}
+      {/* 4 Metric Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="bg-white p-3 rounded-xl border border-[#E5DFD5] shadow-xs">
-          <span className="text-[11px] text-[#888177] block">Total Listings:</span>
+          <span className="text-[11px] text-[#888177] block">
+            {language === "ky" ? "Бардык малдар:" : "Активных лотов:"}
+          </span>
           <div className="flex items-baseline gap-1 mt-0.5">
             <strong className="text-xl font-black text-[#1E1B18]">{totalListings}</strong>
-            <span className="text-[10px] text-emerald-600 font-semibold">+3 жаны</span>
+            <span className="text-[10px] text-emerald-600 font-semibold">
+              {language === "ky" ? "+3 жаңы" : "+3 новых"}
+            </span>
           </div>
         </div>
 
         <div className="bg-white p-3 rounded-xl border border-[#E5DFD5] shadow-xs">
-          <span className="text-[11px] text-[#888177] block">Views:</span>
+          <span className="text-[11px] text-[#888177] block">
+            {language === "ky" ? "Көрүүлөр:" : "Просмотры:"}
+          </span>
           <div className="flex items-baseline gap-1 mt-0.5">
             <strong className="text-xl font-black text-[#1E1B18]">{totalViews}</strong>
             <span className="text-[10px] text-emerald-600 font-semibold">+12%</span>
@@ -91,7 +97,9 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
         </div>
 
         <div className="bg-white p-3 rounded-xl border border-[#E5DFD5] shadow-xs">
-          <span className="text-[11px] text-[#888177] block">Inquiries:</span>
+          <span className="text-[11px] text-[#888177] block">
+            {language === "ky" ? "Суроолор:" : "Запросы:"}
+          </span>
           <div className="flex items-baseline gap-1 mt-0.5">
             <strong className="text-xl font-black text-[#1E1B18]">{totalInquiries}</strong>
             <span className="text-[10px] text-emerald-600 font-semibold">+8%</span>
@@ -99,7 +107,9 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
         </div>
 
         <div className="bg-white p-3 rounded-xl border border-[#E5DFD5] shadow-xs">
-          <span className="text-[11px] text-[#888177] block">Sold:</span>
+          <span className="text-[11px] text-[#888177] block">
+            {language === "ky" ? "Сатылды:" : "Продано:"}
+          </span>
           <div className="flex items-baseline gap-1 mt-0.5">
             <strong className="text-xl font-black text-[#8B1E1E]">{totalSold}</strong>
             <span className="text-[10px] text-emerald-600 font-semibold">+5%</span>
@@ -107,17 +117,19 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
         </div>
       </div>
 
-      {/* Sales Analytics Chart (SVG interactive curve) */}
+      {/* Sales Analytics Chart */}
       <div className="bg-white p-4 rounded-2xl border border-[#E5DFD5] shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-xs sm:text-sm font-bold text-[#1E1B18]">
-              Сатуу аналитикасы (2026-жыл)
+              {language === "ky" ? "Сатуу аналитикасы (2026-жыл)" : "Аналитика продаж (2026)"}
             </h3>
-            <p className="text-[11px] text-[#888177]">Акыркы 6 айдагы суроо-талаптын өсүшү</p>
+            <p className="text-[11px] text-[#888177]">
+              {language === "ky" ? "Акыркы 6 айдагы суроо-талаптын өсүшү" : "Рост спроса за последние 6 месяцев"}
+            </p>
           </div>
           <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-            +24.8% активдүүлүк
+            {language === "ky" ? "+24.8% активдүүлүк" : "+24.8% активность"}
           </span>
         </div>
 
@@ -155,24 +167,24 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             <circle cx="500" cy="15" r="5" fill="#D97706" />
           </svg>
           <div className="flex justify-between text-[10px] text-[#888177] pt-1 px-1">
-            <span>Янв</span>
-            <span>Фев</span>
-            <span>Мар</span>
-            <span>Апр</span>
-            <span>Май</span>
-            <span>Июн</span>
+            <span>{language === "ky" ? "Янв" : "Янв"}</span>
+            <span>{language === "ky" ? "Фев" : "Фев"}</span>
+            <span>{language === "ky" ? "Мар" : "Мар"}</span>
+            <span>{language === "ky" ? "Апр" : "Апр"}</span>
+            <span>{language === "ky" ? "Май" : "Май"}</span>
+            <span>{language === "ky" ? "Июн" : "Июн"}</span>
           </div>
         </div>
       </div>
 
-      {/* Recent Orders List (matching image) */}
+      {/* Recent Orders List */}
       <div className="bg-white p-4 rounded-2xl border border-[#E5DFD5] shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs sm:text-sm font-bold text-[#1E1B18]">
-            Акыркы буйрутмалар (Recent Orders)
+            {language === "ky" ? "Акыркы буйрутмалар" : "Последние заказы"}
           </h3>
           <span className="text-[11px] text-[#8B1E1E] font-semibold">
-            {orders.length} буйрутма
+            {orders.length} {language === "ky" ? "буйрутма" : "заказов"}
           </span>
         </div>
 
@@ -206,7 +218,11 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {ord.status}
+                  {ord.status === "Delivered"
+                    ? (language === "ky" ? "Жеткирилди" : "Доставлено")
+                    : ord.status === "Confirmed"
+                    ? (language === "ky" ? "Тастыкталды" : "Подтвержден")
+                    : ord.status}
                 </span>
                 <span className="text-xs font-bold text-[#8B1E1E] block mt-0.5">
                   {ord.totalAmount.toLocaleString()} KGS
@@ -217,17 +233,17 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
         </div>
       </div>
 
-      {/* Premium Horse Auction Card (as seen in bottom right of image!) */}
+      {/* Premium Horse Auction Card */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E1B18] via-[#2A241F] to-[#12100E] text-[#FAF7F2] p-4 border border-[#4A3F35] shadow-lg">
         <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2.5">
           <div className="flex items-center gap-2">
             <Gavel className="w-4 h-4 text-[#F59E0B]" />
             <h3 className="text-sm font-bold font-['Cinzel',serif] tracking-wider text-[#FAF7F2]">
-              Premium Horse Auction
+              {language === "ky" ? "Күлүк жылкылардын аукциону" : "Аукцион элитных скакунов"}
             </h3>
           </div>
           <span className="text-[10px] bg-[#F59E0B]/20 text-[#F59E0B] px-2 py-0.5 rounded-full font-semibold">
-            Elite horses for elite people
+            {language === "ky" ? "Тулпарлар жана аргымактар" : "Элитные породы Кыргызстана"}
           </span>
         </div>
 
@@ -239,7 +255,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
               className="w-full h-full object-cover"
             />
             <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded font-bold">
-              Ак-Кула (5 жаш, Айгыр)
+              {language === "ky" ? "Ак-Кула (5 жаш, Айгыр)" : "Ак-Кула (5 лет, Жеребец)"}
             </div>
           </div>
 
@@ -247,7 +263,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             <div className="bg-black/40 p-2 rounded-xl border border-white/10 flex items-center justify-between">
               <span className="text-[#A89F91] flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-[#F59E0B]" />
-                Аукцион аяктайт:
+                {language === "ky" ? "Аукцион аяктайт:" : "До конца торгов:"}
               </span>
               <strong className="text-sm font-mono text-[#F59E0B] font-bold">
                 02 : 15 : 45
@@ -256,17 +272,17 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
             <div className="space-y-1 text-[11px]">
               <div className="flex justify-between text-[#A89F91]">
-                <span>Баштапкы баа:</span>
+                <span>{language === "ky" ? "Баштапкы баа:" : "Начальная ставка:"}</span>
                 <span className="font-semibold text-white">2 000 000 KGS</span>
               </div>
               <div className="flex justify-between text-[#A89F91]">
-                <span>Учурдагы лидер:</span>
+                <span>{language === "ky" ? "Учурдагы лидер:" : "Текущий лидер:"}</span>
                 <span className="font-bold text-[#F59E0B]">
                   Бекзат А. ({hasBidPlaced ? auctionBid.toLocaleString() : "2 450 000"} KGS)
                 </span>
               </div>
               <div className="flex justify-between text-[#A89F91]">
-                <span>Аймак / Чарба:</span>
+                <span>{language === "ky" ? "Аймак / Чарба:" : "Локация / Завод:"}</span>
                 <span className="text-white">Ысык-Көл, Чолпон-Ата</span>
               </div>
             </div>
@@ -274,7 +290,11 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             {hasBidPlaced ? (
               <div className="p-2 bg-emerald-900/60 border border-emerald-500 rounded-xl text-center text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5">
                 <Check className="w-4 h-4" />
-                <span>Сиздин коюмуңуз кабыл алынды: {auctionBid.toLocaleString()} KGS</span>
+                <span>
+                  {language === "ky"
+                    ? `Сиздин коюмуңуз кабыл алынды: ${auctionBid.toLocaleString()} KGS`
+                    : `Ваша ставка принята: ${auctionBid.toLocaleString()} KGS`}
+                </span>
               </div>
             ) : (
               <button
@@ -283,7 +303,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 className="w-full py-2.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
               >
                 <Gavel className="w-3.5 h-3.5" />
-                <span>Place a Bid (Коюм коюу)</span>
+                <span>{language === "ky" ? "Коюм коюу (Place a Bid)" : "Сделать ставку (Place Bid)"}</span>
               </button>
             )}
           </div>
@@ -295,14 +315,16 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/70 backdrop-blur-xs">
           <div className="bg-[#FAF7F2] w-full max-w-sm rounded-2xl p-4 border border-[#D97706] shadow-2xl space-y-3">
             <h3 className="font-bold text-sm text-[#1E1B18] font-['Cinzel',serif]">
-              Ак-Кула күлүгүнө коюм коюу
+              {language === "ky" ? "Ак-Кула күлүгүнө коюм коюу" : "Ставка на скакуна Ак-Кула"}
             </h3>
             <p className="text-xs text-[#6B655D]">
-              Учурдагы эң жогорку коюм: <strong>2 450 000 KGS</strong>. Кийинки кадам: +50 000 сом.
+              {language === "ky"
+                ? "Учурдагы эң жогорку коюм: 2 450 000 KGS. Кийинки кадам: +50 000 сом."
+                : "Текущая максимальная ставка: 2 450 000 KGS. Шаг аукциона: +50 000 KGS."}
             </p>
             <div>
               <label className="block text-xs font-semibold text-[#4A453E] mb-1">
-                Сиздин коюмуңуз (KGS)
+                {language === "ky" ? "Сиздин коюмуңуз (KGS)" : "Ваша ставка (KGS)"}
               </label>
               <input
                 type="number"
@@ -318,14 +340,14 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
                 onClick={() => setBidModalOpen(false)}
                 className="flex-1 py-2 rounded-xl bg-white border border-[#D5CEC2] text-xs font-semibold text-[#6B655D]"
               >
-                Жокко чыгаруу
+                {language === "ky" ? "Жокко чыгаруу" : "Отмена"}
               </button>
               <button
                 type="button"
                 onClick={handlePlaceBid}
                 className="flex-1 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold"
               >
-                Коюмду бекитүү
+                {language === "ky" ? "Коюмду бекитүү" : "Подтвердить ставку"}
               </button>
             </div>
           </div>

@@ -39,7 +39,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           </p>
         </div>
         <span className="text-xs px-2.5 py-1 rounded-full bg-[#8B1E1E]/10 text-[#8B1E1E] font-bold">
-          {orders.length} буйрутма
+          {orders.length} {language === "ky" ? "буйрутма" : "заказов"}
         </span>
       </div>
 
@@ -77,7 +77,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                           : "bg-amber-100 text-amber-800"
                       }`}
                     >
-                      {order.status}
+                      {order.status === "Delivered"
+                        ? (language === "ky" ? "Жеткирилди" : "Доставлено")
+                        : order.status === "Confirmed"
+                        ? (language === "ky" ? "Тастыкталды" : "Подтвержден")
+                        : order.status}
                     </span>
                   </div>
                   <h3 className="font-bold text-sm text-[#1E1B18] mt-1">
@@ -86,7 +90,9 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] text-[#888177] block">Жалпы төлөм:</span>
+                  <span className="text-[10px] text-[#888177] block">
+                    {language === "ky" ? "Жалпы төлөм:" : "Итоговая сумма:"}
+                  </span>
                   <strong className="text-base font-bold text-[#8B1E1E]">
                     {order.totalAmount.toLocaleString()} KGS
                   </strong>
@@ -98,7 +104,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 <div className="flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-[#8B1E1E] flex-shrink-0" />
                   <span>
-                    Салтанат күнү: <strong>{order.eventDate} ({order.eventType})</strong>
+                    {language === "ky" ? "Салтанат күнү:" : "Дата мероприятия:"}{" "}
+                    <strong>{order.eventDate} ({order.eventType})</strong>
                   </span>
                 </div>
 
@@ -109,7 +116,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
                 <div className="flex items-center gap-1.5 sm:col-span-2">
                   <MapPin className="w-3.5 h-3.5 text-[#888177] flex-shrink-0" />
-                  <span>Дарек: {order.deliveryAddress}</span>
+                  <span>{language === "ky" ? "Дарек:" : "Адрес:"} {order.deliveryAddress}</span>
                 </div>
               </div>
 
@@ -124,7 +131,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     onClick={() => onOpenVetModal(order.certificateNumber)}
                     className="font-bold text-[#8B1E1E] underline flex items-center gap-0.5"
                   >
-                    <span>Вет-паспорт</span>
+                    <span>{language === "ky" ? "Вет-паспорт" : "Вет-паспорт"}</span>
                     <ExternalLink className="w-3 h-3" />
                   </button>
                 )}

@@ -77,7 +77,9 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
                 {t.verifyCertTitle}
               </h3>
               <p className="text-[11px] text-[#FAF7F2]/80">
-                КР Айыл чарба министрлигинин Ветеринардык кызматынын реестри
+                {language === "ky"
+                  ? "КР Айыл чарба министрлигинин Ветеринардык кызматынын реестри"
+                  : "Реестр Ветеринарной службы Минсельхоза КР"}
               </p>
             </div>
           </div>
@@ -134,7 +136,9 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
 
           {/* Sample quick test tags */}
           <div className="flex items-center gap-1.5 overflow-x-auto text-[11px] text-[#6B655D] pt-1">
-            <span className="flex-shrink-0">Сыноо номерлери:</span>
+            <span className="flex-shrink-0">
+              {language === "ky" ? "Сыноо номерлери:" : "Тестовые номера:"}
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -143,7 +147,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
               }}
               className="px-2 py-0.5 bg-white border border-[#D5CEC2] rounded font-mono text-[10px] hover:border-[#8B1E1E]"
             >
-              KG-VET-2026-88412 (Бука)
+              KG-VET-2026-88412 ({language === "ky" ? "Бука" : "Бык"})
             </button>
             <button
               type="button"
@@ -153,7 +157,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
               }}
               className="px-2 py-0.5 bg-white border border-[#D5CEC2] rounded font-mono text-[10px] hover:border-[#8B1E1E]"
             >
-              KG-VET-2026-99214 (Кочкор)
+              KG-VET-2026-99214 ({language === "ky" ? "Кочкор" : "Баран"})
             </button>
           </div>
         </div>
@@ -164,7 +168,9 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 text-amber-900 text-xs">
               <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
               <div>
-                <strong className="block font-bold">Тастыктама табылган жок</strong>
+                <strong className="block font-bold">
+                  {language === "ky" ? "Тастыктама табылган жок" : "Сертификат не найден"}
+                </strong>
                 <p>{errorMsg}</p>
               </div>
             </div>
@@ -181,7 +187,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
               <div className="flex items-center justify-between border-b border-[#E5DFD5] pb-2.5">
                 <div>
                   <span className="text-[10px] text-[#888177] block font-mono">
-                    МАМЛЕКЕТТИК ТАСТЫКТАМА
+                    {language === "ky" ? "МАМЛЕКЕТТИК ТАСТЫКТАМА" : "ГОСУДАРСТВЕННЫЙ СЕРТИФИКАТ"}
                   </span>
                   <span className="font-mono font-bold text-sm text-[#8B1E1E]">
                     {result.certificateNumber}
@@ -196,32 +202,32 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
               {/* Registry authority */}
               <div className="p-2.5 rounded-xl bg-[#FAF7F2] border border-[#E5DFD5] text-[11px] text-[#4A453E] space-y-0.5">
                 <p>
-                  <strong>Реестр:</strong> {result.stateRegistry}
+                  <strong>{language === "ky" ? "Реестр:" : "Реестр:"}</strong> {result.stateRegistry}
                 </p>
                 <p>
-                  <strong>Мөөнөтү:</strong> {result.issueDate} — {result.expirationDate}
+                  <strong>{language === "ky" ? "Мөөнөтү:" : "Срок действия:"}</strong> {result.issueDate} — {result.expirationDate}
                 </p>
                 <p>
-                  <strong>Ветеринар:</strong> {result.inspector}
+                  <strong>{language === "ky" ? "Ветеринар:" : "Вет-инспектор:"}</strong> {result.inspector}
                 </p>
               </div>
 
               {/* Animal data */}
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div className="p-2 bg-[#FAF7F2] rounded-lg">
-                  <span className="text-[10px] text-[#888177] block">Аталышы:</span>
+                  <span className="text-[10px] text-[#888177] block">{language === "ky" ? "Аталышы:" : "Наименование:"}</span>
                   <strong className="text-[#1E1B18]">{result.animalName}</strong>
                 </div>
                 <div className="p-2 bg-[#FAF7F2] rounded-lg">
-                  <span className="text-[10px] text-[#888177] block">Тукуму:</span>
+                  <span className="text-[10px] text-[#888177] block">{language === "ky" ? "Тукуму:" : "Порода:"}</span>
                   <strong className="text-[#1E1B18]">{result.breed}</strong>
                 </div>
                 <div className="p-2 bg-[#FAF7F2] rounded-lg">
-                  <span className="text-[10px] text-[#888177] block">Тирүүлөй салмак:</span>
+                  <span className="text-[10px] text-[#888177] block">{language === "ky" ? "Тирүүлөй салмак:" : "Живой вес:"}</span>
                   <strong className="text-[#1E1B18]">{result.weightKg} кг</strong>
                 </div>
                 <div className="p-2 bg-[#FAF7F2] rounded-lg">
-                  <span className="text-[10px] text-[#888177] block">Устуканга төп келиши:</span>
+                  <span className="text-[10px] text-[#888177] block">{language === "ky" ? "Устуканга төп келиши:" : "Соответствие устуканам:"}</span>
                   <strong className="text-emerald-700">{result.ustukanSuitability}</strong>
                 </div>
               </div>
@@ -229,7 +235,9 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
               {/* Vaccines checklist */}
               <div className="border-t border-[#F0EAE1] pt-2.5 space-y-1.5">
                 <span className="text-[11px] font-bold text-[#1E1B18] block">
-                  Текшерилген вакциналар жана эпидемиологиялык корутунду:
+                  {language === "ky"
+                    ? "Текшерилген вакциналар жана эпидемиологиялык корутунду:"
+                    : "Вакцинация и эпидемиологический контроль:"}
                 </span>
                 {result.vaccines.map((v, i) => (
                   <div
@@ -239,7 +247,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
                     <span>{v.name}</span>
                     <span className="text-emerald-700 font-semibold font-mono flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      Таза ({v.date})
+                      {language === "ky" ? `Таза (${v.date})` : `Норма (${v.date})`}
                     </span>
                   </div>
                 ))}
@@ -248,10 +256,10 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
               {/* Quarantine & Farm */}
               <div className="p-2.5 bg-emerald-50/60 rounded-xl border border-emerald-200/80 text-[11px] text-emerald-900">
                 <p>
-                  <strong>Санитардык коопсуздук:</strong> {result.sanitaryStatus}
+                  <strong>{language === "ky" ? "Санитардык коопсуздук:" : "Санитарная безопасность:"}</strong> {result.sanitaryStatus}
                 </p>
                 <p className="mt-0.5">
-                  <strong>Аймак:</strong> {result.region}, {result.location}
+                  <strong>{language === "ky" ? "Аймак:" : "Регион:"}</strong> {result.region}, {result.location}
                 </p>
               </div>
             </div>
@@ -261,7 +269,9 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
             <div className="text-center py-8 text-[#888177] space-y-2">
               <QrCode className="w-12 h-12 mx-auto text-[#8B1E1E]/40" />
               <p className="text-xs max-w-xs mx-auto">
-                Малдын кулагындагы биркадагы же санариптик паспортундагы номерди киргизиңиз.
+                {language === "ky"
+                  ? "Малдын кулагындагы биркадагы же санариптик паспортундагы номерди киргизиңиз."
+                  : "Введите номер с ушной бирки или электронного вет-паспорта животного."}
               </p>
             </div>
           )}

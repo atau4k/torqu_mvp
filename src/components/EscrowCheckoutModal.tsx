@@ -116,32 +116,39 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
               </div>
               <div>
                 <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                  Буйрутма кабыл алынды!
+                  {language === "ky" ? "Буйрутма кабыл алынды!" : "Заказ успешно оформлен!"}
                 </span>
                 <h3 className="text-lg font-bold text-[#1E1B18] mt-2 font-mono">
                   № {completedOrder.id}
                 </h3>
                 <p className="text-xs text-[#6B655D] max-w-sm mx-auto mt-1">
-                  Акча каражаты (<strong>{completedOrder.totalAmount.toLocaleString()} KGS</strong>)
-                  эскроу кепилдик эсебинде бекитилди. Фермер даярдоону баштады.
+                  {language === "ky" ? (
+                    <>
+                      Акча каражаты (<strong>{completedOrder.totalAmount.toLocaleString()} KGS</strong>) эскроу кепилдик эсебинде бекитилди. Фермер даярдоону баштады.
+                    </>
+                  ) : (
+                    <>
+                      Средства (<strong>{completedOrder.totalAmount.toLocaleString()} KGS</strong>) зарезервированы на безопасном эскроу-счете. Фермер приступил к подготовке.
+                    </>
+                  )}
                 </p>
               </div>
 
               <div className="p-3 bg-white rounded-2xl border border-[#E5DFD5] text-left space-y-1.5 text-xs">
                 <div className="flex justify-between py-1 border-b border-[#F0EAE1]">
-                  <span className="text-[#888177]">Мал:</span>
+                  <span className="text-[#888177]">{language === "ky" ? "Мал:" : "Скот:"}</span>
                   <strong>{completedOrder.livestockTitle}</strong>
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#F0EAE1]">
-                  <span className="text-[#888177]">Жеткирүү түрү:</span>
+                  <span className="text-[#888177]">{language === "ky" ? "Жеткирүү түрү:" : "Доставка:"}</span>
                   <strong className="text-right">{completedOrder.deliveryType}</strong>
                 </div>
                 <div className="flex justify-between py-1 border-b border-[#F0EAE1]">
-                  <span className="text-[#888177]">Дарек:</span>
+                  <span className="text-[#888177]">{language === "ky" ? "Дарек:" : "Адрес:"}</span>
                   <strong>{completedOrder.deliveryAddress}</strong>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-[#888177]">Салтанат күнү:</span>
+                  <span className="text-[#888177]">{language === "ky" ? "Салтанат күнү:" : "Дата торжества:"}</span>
                   <strong className="text-[#8B1E1E]">{completedOrder.eventDate}</strong>
                 </div>
               </div>
@@ -150,7 +157,7 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
                 onClick={onClose}
                 className="w-full py-3 rounded-xl bg-[#8B1E1E] hover:bg-[#781717] text-white font-bold text-sm shadow-md"
               >
-                Буйрутмаларга өтүү
+                {language === "ky" ? "Буйрутмаларга өтүү" : "Перейти к заказам"}
               </button>
             </div>
           ) : (
@@ -165,10 +172,10 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
                 />
                 <div className="flex-1 min-w-0">
                   <h4 className="font-bold text-sm text-[#1E1B18] truncate">
-                    {livestock.titleKy}
+                    {language === "ky" ? livestock.titleKy : (livestock.titleRu || livestock.title)}
                   </h4>
                   <p className="text-[11px] text-[#6B655D]">
-                    {livestock.liveWeightKg} кг • ~{livestock.cleanMeatKg} кг таза эт • {livestock.ustukanCount} устукан
+                    {livestock.liveWeightKg} кг • ~{livestock.cleanMeatKg} кг {language === "ky" ? "таза эт" : "чистого мяса"} • {livestock.ustukanCount} {language === "ky" ? "устукан" : "устуканов"}
                   </p>
                   <p className="text-xs font-bold text-[#8B1E1E] mt-0.5">
                     {livestock.priceKgs.toLocaleString()} KGS
@@ -179,7 +186,7 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
               {/* Delivery Logistics Selection */}
               <div className="space-y-1.5">
                 <label className="font-bold text-xs text-[#1E1B18] block">
-                  Логистика жана союш кызматы:
+                  {language === "ky" ? "Логистика жана союш кызматы:" : "Логистика и подготовка мяса:"}
                 </label>
                 <div className="grid grid-cols-1 gap-2">
                   <label
@@ -199,12 +206,16 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
                         <strong className="text-xs text-[#1E1B18]">
-                          Адал касапканада союп, жиликтеп устукан кылып жеткирүү
+                          {language === "ky"
+                            ? "Адал касапканада союп, жиликтеп устукан кылып жеткирүү"
+                            : "Халяльный убой, разруб по устуканам и доставка"}
                         </strong>
                         <span className="text-[11px] font-bold text-[#8B1E1E]">+5 000 сом</span>
                       </div>
                       <p className="text-[11px] text-[#6B655D] mt-0.5">
-                        Сертификатталган муздак рефрижератор менен табак-табак таза сакталып келет.
+                        {language === "ky"
+                          ? "Сертификатталган муздак рефрижератор менен табак-табак таза сакталып келет."
+                          : "Доставка в рефрижераторе с полным сохранением свежести и формированием табаков."}
                       </p>
                     </div>
                   </label>
@@ -226,12 +237,16 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
                         <strong className="text-xs text-[#1E1B18]">
-                          Жайыттан түз тирүүлөй жеткирүү
+                          {language === "ky"
+                            ? "Жайыттан түз тирүүлөй жеткирүү"
+                            : "Прямая доставка скота живым весом"}
                         </strong>
                         <span className="text-[11px] font-bold text-[#8B1E1E]">+3 000 сом</span>
                       </div>
                       <p className="text-[11px] text-[#6B655D] mt-0.5">
-                        Мал ташуучу атайын унаа жана онлайн GPS трекинг менен дарбазаңызга чейин.
+                        {language === "ky"
+                          ? "Мал ташуучу атайын унаа жана онлайн GPS трекинг менен дарбазаңызга чейин."
+                          : "Специализированный скотовоз с GPS-трекингом прямо до вашего двора."}
                       </p>
                     </div>
                   </label>
@@ -242,7 +257,7 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#4A453E] mb-1">
-                    Салтанат күнү
+                    {language === "ky" ? "Салтанат күнү" : "Дата мероприятия"}
                   </label>
                   <input
                     type="date"
@@ -253,18 +268,18 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[#4A453E] mb-1">
-                    Иш-чаранын түрү
+                    {language === "ky" ? "Иш-чаранын түрү" : "Тип мероприятия"}
                   </label>
                   <select
                     value={selectedEventType}
                     onChange={(e) => setSelectedEventType(e.target.value)}
                     className="w-full bg-white border border-[#D5CEC2] rounded-xl px-2 py-2 text-xs text-[#1E1B18]"
                   >
-                    <option value="Кыз узатуу">Кыз узатуу</option>
-                    <option value="Чоң той">Чоң той / Свадьба</option>
-                    <option value="Куран окутуу">Куран окутуу / Аш</option>
-                    <option value="Сүннөт той">Сүннөт той</option>
-                    <option value="Бешик той">Бешик той</option>
+                    <option value="Кыз узатуу">{language === "ky" ? "Кыз узатуу" : "Кыз узатуу (Проводы невесты)"}</option>
+                    <option value="Чоң той">{language === "ky" ? "Чоң той / Свадьба" : "Чоң той (Свадьба)"}</option>
+                    <option value="Куран окутуу">{language === "ky" ? "Куран окутуу / Аш" : "Куран окутуу (Поминки/Аш)"}</option>
+                    <option value="Сүннөт той">{language === "ky" ? "Сүннөт той" : "Суннот той"}</option>
+                    <option value="Бешик той">{language === "ky" ? "Бешик той" : "Бешик той"}</option>
                   </select>
                 </div>
               </div>
@@ -273,7 +288,7 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
               <div className="space-y-2">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#4A453E] mb-1">
-                    Аты-жөнүңүз
+                    {language === "ky" ? "Аты-жөнүңүз" : "Ваше ФИО"}
                   </label>
                   <input
                     type="text"
@@ -285,7 +300,7 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-semibold text-[#4A453E] mb-1">
-                    Телефон номериңиз
+                    {language === "ky" ? "Телефон номериңиз" : "Номер телефона"}
                   </label>
                   <input
                     type="tel"
@@ -297,13 +312,13 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-semibold text-[#4A453E] mb-1">
-                    Жеткирүү дареги (Кыргызстан боюнча)
+                    {language === "ky" ? "Жеткирүү дареги (Кыргызстан боюнча)" : "Адрес доставки (по Кыргызстану)"}
                   </label>
                   <input
                     type="text"
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="Бишкек ш., көчө, үй"
+                    placeholder={language === "ky" ? "Бишкек ш., көчө, үй" : "г. Бишкек, улица, дом"}
                     className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs text-[#1E1B18]"
                   />
                 </div>
@@ -313,24 +328,25 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] flex items-start gap-2">
                 <Lock className="w-4 h-4 text-emerald-700 flex-shrink-0 mt-0.5" />
                 <p>
-                  <strong>Коопсуз кепилдик (Escrow):</strong> Каражатыңыз атайын эсепте
-                  сакталат. Сиз малды кабыл алып, ветеринардык тастыктамасын текшергенден кийин
-                  гана фермерге төлөнөт.
+                  <strong>{language === "ky" ? "Коопсуз кепилдик (Escrow):" : "Безопасная сделка (Escrow):"}</strong>{" "}
+                  {language === "ky"
+                    ? "Каражатыңыз атайын эсепте сакталат. Сиз малды кабыл алып, ветеринардык тастыктамасын текшергенден кийин гана фермерге төлөнөт."
+                    : "Ваши средства замораживаются на гарантийном счете. Фермер получит выплату только после того, как вы примете скот и сверите вет-паспорт."}
                 </p>
               </div>
 
               {/* Price Calculation Total */}
               <div className="p-3 bg-white rounded-xl border border-[#E5DFD5] space-y-1">
                 <div className="flex justify-between text-[#6B655D]">
-                  <span>Малдын баасы:</span>
+                  <span>{language === "ky" ? "Малдын баасы:" : "Стоимость скота:"}</span>
                   <span>{livestock.priceKgs.toLocaleString()} KGS</span>
                 </div>
                 <div className="flex justify-between text-[#6B655D]">
-                  <span>Жеткирүү жана союш кызматы:</span>
+                  <span>{language === "ky" ? "Жеткирүү жана союш кызматы:" : "Доставка и убой:"}</span>
                   <span>{deliveryFee.toLocaleString()} KGS</span>
                 </div>
                 <div className="flex justify-between text-sm font-bold text-[#1E1B18] pt-1 border-t border-[#F0EAE1]">
-                  <span>Жалпы сумма:</span>
+                  <span>{language === "ky" ? "Жалпы сумма:" : "Итого к оплате:"}</span>
                   <span className="text-base text-[#8B1E1E]">
                     {totalAmount.toLocaleString()} KGS
                   </span>
@@ -351,8 +367,8 @@ export const EscrowCheckoutModal: React.FC<EscrowCheckoutModalProps> = ({
                 )}
                 <span>
                   {isSubmitting
-                    ? "Эскроу эсепке туташууда..."
-                    : `Коопсуз төлөө (${totalAmount.toLocaleString()} KGS)`}
+                    ? (language === "ky" ? "Эскроу эсепке туташууда..." : "Подключение к эскроу-счету...")
+                    : (language === "ky" ? `Коопсуз төлөө (${totalAmount.toLocaleString()} KGS)` : `Оплатить через эскроу (${totalAmount.toLocaleString()} KGS)`)}
                 </span>
               </button>
             </form>

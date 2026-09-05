@@ -24,8 +24,9 @@ import {
 const INITIAL_LIVESTOCK: Livestock[] = [
   {
     id: "live-1",
-    title: "Bull • 180 kg • Chuy Region",
+    title: "Откормленный бык (3 года) • 180 кг",
     titleKy: "Семиз бука (3 жаш) • 180 кг • Чүй облусу",
+    titleRu: "Откормленный бык (3 года) • 180 кг • Чуйская область",
     category: "bulls",
     breed: "Ала-Тоо тукуму (Ala-Too)",
     liveWeightKg: 180,
@@ -33,6 +34,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     priceKgs: 142000,
     region: "Chuy Region",
     regionKy: "Чүй облусу",
+    regionRu: "Чуйская область",
     location: "Чүй облусу, Сокулук району",
     imageUrl:
       "https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=800&q=80",
@@ -65,8 +67,9 @@ const INITIAL_LIVESTOCK: Livestock[] = [
   },
   {
     id: "live-2",
-    title: "Cow • 160 kg • Issyk-Kul Region",
+    title: "Упитанная корова • 160 кг • Иссык-Куль",
     titleKy: "Сүттүү-эттүү семиз уй • 160 кг • Ысык-Көл",
+    titleRu: "Упитанная корова • 160 кг • Иссык-Кульская область",
     category: "cows",
     breed: "Аулие-Ата тукуму",
     liveWeightKg: 160,
@@ -74,6 +77,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     priceKgs: 115000,
     region: "Issyk-Kul Region",
     regionKy: "Ысык-Көл облусу",
+    regionRu: "Иссык-Кульская область",
     location: "Ысык-Көл облусу, Түп району",
     imageUrl:
       "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=800&q=80",
@@ -105,8 +109,9 @@ const INITIAL_LIVESTOCK: Livestock[] = [
   },
   {
     id: "live-3",
-    title: "Sheep • 65 kg • Talas Region",
+    title: "Баран породы Арашан • 65 кг",
     titleKy: "Арашан кочкору • 65 кг • Талас облусу",
+    titleRu: "Баран породы Арашан • 65 кг • Таласская область",
     category: "sheep",
     breed: "Арашан породасы (Элит кочкор)",
     liveWeightKg: 65,
@@ -114,6 +119,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     priceKgs: 42000,
     region: "Talas Region",
     regionKy: "Талас облусу",
+    regionRu: "Таласская область",
     location: "Талас облусу, Бакай-Ата",
     imageUrl:
       "https://images.unsplash.com/photo-1484557052118-f32bd25b45b5?auto=format&fit=crop&w=800&q=80",
@@ -146,8 +152,9 @@ const INITIAL_LIVESTOCK: Livestock[] = [
   },
   {
     id: "live-4",
-    title: "Horse • 320 kg • Naryn Region",
+    title: "Упитанная кобылица для тоя • 320 кг",
     titleKy: "Семиз байтал (Жылкы) • 320 кг • Нарын облусу",
+    titleRu: "Упитанная кобылица для тоя • 320 кг • Нарынская область",
     category: "horses",
     breed: "Кыргыз жылкысы (Теңир-Тоо)",
     liveWeightKg: 320,
@@ -155,6 +162,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     priceKgs: 210000,
     region: "Naryn Region",
     regionKy: "Нарын облусу",
+    regionRu: "Нарынская область",
     location: "Нарын облусу, Ат-Башы району",
     imageUrl:
       "https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&w=800&q=80",
@@ -188,7 +196,15 @@ const INITIAL_LIVESTOCK: Livestock[] = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<"home" | "market" | "chat" | "orders" | "seller">("home");
-  const [language, setLanguage] = useState<Language>("ky");
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem("mal_consult_lang");
+      if (saved === "ky" || saved === "ru" || saved === "en") return saved;
+    } catch {
+      // ignore
+    }
+    return "ky";
+  });
   const [livestockList, setLivestockList] = useState<Livestock[]>(INITIAL_LIVESTOCK);
   const [orders, setOrders] = useState<OrderItem[]>([
     {
@@ -208,6 +224,15 @@ export default function App() {
       createdAt: "2026-03-01",
     },
   ]);
+
+  const handleSetLanguage = (newLang: Language) => {
+    setLanguage(newLang);
+    try {
+      localStorage.setItem("mal_consult_lang", newLang);
+    } catch {
+      // ignore
+    }
+  };
 
   // Modal states
   const [selectedLivestock, setSelectedLivestock] = useState<Livestock | null>(null);
@@ -275,13 +300,13 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         language={language}
-        setLanguage={setLanguage}
-        onOpenChat={() => handleOpenChat()}
+        onLanguageChange={handleSetLanguage}
+        setLanguage={handleSetLanguage}
         onOpenVetModal={() => handleOpenVetModal()}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-24 space-y-4">
+      {/* Main Content Area - Generous bottom padding to ensure footer never covers scrollable content */}
+      <main className="flex-1 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-36 sm:pb-32 space-y-4">
         {/* Tab 1: Home (Event Calculator + Recommended Livestock + Aksakal) */}
         {activeTab === "home" && (
           <EventCalculator
@@ -320,57 +345,75 @@ export default function App() {
             livestockList={livestockList}
           />
         )}
+
+        {/* Bottom spacer to protect against any dynamic overlays */}
+        <div className="h-16 sm:h-12 w-full pointer-events-none" aria-hidden="true" />
       </main>
 
       {/* Mobile Bottom Navigation Bar (Fixed) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E5DFD5] shadow-lg py-1.5 px-3">
+      <nav
+        aria-label="Төмөнкү навигация"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E5DFD5] shadow-lg py-1.5 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]"
+      >
         <div className="max-w-md mx-auto flex items-center justify-around">
           {/* Home */}
           <button
             id="nav-btn-home"
+            type="button"
             onClick={() => setActiveTab("home")}
             className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
               activeTab === "home" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
             }`}
           >
             <Home className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">{t.home}</span>
+            <span className="text-[10px] font-semibold mt-0.5">
+              {language === "ky" ? "Башкы" : "Главная"}
+            </span>
           </button>
 
           {/* Market */}
           <button
             id="nav-btn-market"
+            type="button"
             onClick={() => setActiveTab("market")}
             className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
               activeTab === "market" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
             }`}
           >
             <ShoppingBag className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">{t.marketplace}</span>
+            <span className="text-[10px] font-semibold mt-0.5">
+              {language === "ky" ? "Базар" : "Маркет"}
+            </span>
           </button>
 
           {/* Digital Aksakal Button (Prominent Center) */}
           <button
             id="nav-btn-aksakal-center"
+            type="button"
             onClick={() => handleOpenChat()}
             className="flex flex-col items-center -mt-5 group"
           >
             <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#8B1E1E] to-[#B32626] text-white flex items-center justify-center shadow-lg border-2 border-white group-active:scale-95 transition-transform">
               <Sparkles className="w-6 h-6 text-[#F59E0B]" />
             </div>
-            <span className="text-[10px] font-bold text-[#8B1E1E] mt-0.5">AI-Аксакал</span>
+            <span className="text-[10px] font-bold text-[#8B1E1E] mt-0.5">
+              {language === "ky" ? "AI-Аксакал" : "AI-Аксакал"}
+            </span>
           </button>
 
           {/* Orders */}
           <button
             id="nav-btn-orders"
+            type="button"
             onClick={() => setActiveTab("orders")}
             className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all relative ${
               activeTab === "orders" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
             }`}
           >
             <ClipboardList className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">{t.orders}</span>
+            <span className="text-[10px] font-semibold mt-0.5">
+              {language === "ky" ? "Буйрутмалар" : "Заказы"}
+            </span>
             {orders.length > 0 && (
               <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-[#8B1E1E]" />
             )}
@@ -379,16 +422,19 @@ export default function App() {
           {/* Seller / B2B */}
           <button
             id="nav-btn-seller"
+            type="button"
             onClick={() => setActiveTab("seller")}
             className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
               activeTab === "seller" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
             }`}
           >
             <Store className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">{t.sellerDashboard}</span>
+            <span className="text-[10px] font-semibold mt-0.5">
+              {language === "ky" ? "Фермер" : "Фермер"}
+            </span>
           </button>
         </div>
-      </div>
+      </nav>
 
       {/* MODALS */}
       {/* 1. Digital Aksakal Chat Modal */}

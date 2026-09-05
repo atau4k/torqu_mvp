@@ -29,6 +29,7 @@ export interface Livestock {
   category: "bulls" | "cows" | "sheep" | "horses";
   title: string;
   titleKy: string;
+  titleRu?: string;
   breed: string;
   liveWeightKg: number;
   cleanMeatKg: number;
@@ -36,6 +37,7 @@ export interface Livestock {
   priceKgs: number;
   region: string;
   regionKy: string;
+  regionRu?: string;
   location: string;
   rating: number;
   reviewCount: number;

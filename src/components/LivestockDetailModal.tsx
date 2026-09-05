@@ -73,19 +73,19 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
             <div>
               <span className="text-[11px] bg-[#8B1E1E] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
                 {livestock.category === "bulls"
-                  ? "Бука"
+                  ? language === "ky" ? "Бука" : "Бык"
                   : livestock.category === "cows"
-                  ? "Уй"
+                  ? language === "ky" ? "Уй" : "Корова"
                   : livestock.category === "sheep"
-                  ? "Кой"
-                  : "Жылкы"}
+                  ? language === "ky" ? "Кой" : "Баран"
+                  : language === "ky" ? "Жылкы" : "Лошадь"}
               </span>
-              <h2 className="text-lg font-bold text-white mt-1 drop-shadow-md line-clamp-1">
-                {livestock.titleKy}
+              <h2 className="text-base sm:text-lg font-bold text-white mt-1 drop-shadow-md line-clamp-1">
+                {language === "ky" ? livestock.titleKy : (livestock.titleRu || livestock.title)}
               </h2>
             </div>
-            <div className="text-right">
-              <span className="text-xl font-black text-[#F59E0B] drop-shadow-md">
+            <div className="text-right flex-shrink-0">
+              <span className="text-lg sm:text-xl font-black text-[#F59E0B] drop-shadow-md whitespace-nowrap">
                 {livestock.priceKgs.toLocaleString()} KGS
               </span>
             </div>
@@ -93,15 +93,19 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
         </div>
 
         {/* Quick specs bar */}
-        <div className="bg-[#FAF7F2] px-4 py-2.5 border-b border-[#E5DFD5] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1 text-[#6B655D]">
-            <MapPin className="w-3.5 h-3.5 text-[#8B1E1E]" />
-            <span>{livestock.location}</span>
+        <div className="bg-[#FAF7F2] px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#E5DFD5] flex items-center justify-between text-xs">
+          <div className="flex items-center gap-1 text-[#6B655D] truncate">
+            <MapPin className="w-3.5 h-3.5 text-[#8B1E1E] flex-shrink-0" />
+            <span className="truncate">
+              {language === "ky" ? livestock.location : (livestock.regionRu || livestock.location)}
+            </span>
           </div>
-          <div className="flex items-center gap-1 text-[#D97706] font-bold">
+          <div className="flex items-center gap-1 text-[#D97706] font-bold flex-shrink-0">
             <Star className="w-3.5 h-3.5 fill-[#D97706]" />
             <span>{livestock.rating}</span>
-            <span className="text-[#888177] font-normal">({livestock.reviewCount} отзывов)</span>
+            <span className="text-[#888177] font-normal">
+              ({livestock.reviewCount} {language === "ky" ? "пикир" : "отзывов"})
+            </span>
           </div>
         </div>
 
@@ -402,7 +406,9 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
         {/* Sticky Action Footer */}
         <div className="p-3.5 bg-white border-t border-[#E5DFD5] flex items-center justify-between gap-3 shadow-lg">
           <div>
-            <span className="text-[10px] text-[#888177] block">Толук баасы:</span>
+            <span className="text-[10px] text-[#888177] block">
+              {language === "ky" ? "Толук баасы:" : "Итоговая цена:"}
+            </span>
             <span className="text-lg sm:text-xl font-black text-[#8B1E1E]">
               {livestock.priceKgs.toLocaleString()} KGS
             </span>
