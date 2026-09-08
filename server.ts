@@ -6,7 +6,7 @@ import { GoogleGenAI } from "@google/genai";
 
 dotenv.config();
 
-const app = express();
+export const app = express();
 const PORT = 3000;
 
 app.use(express.json());
@@ -362,7 +362,7 @@ const mockOrders: any[] = [
 ];
 
 // 1. Get all livestock with optional query filters
-app.get("/api/livestock", (req, res) => {
+app.get(["/api/livestock", "/livestock"], (req, res) => {
   const { category, region, minWeight, maxWeight, minPrice, maxPrice, verifiedOnly } = req.query;
 
   let results = [...mockLivestock];
@@ -401,7 +401,7 @@ app.get("/api/livestock", (req, res) => {
 });
 
 // 2. Get livestock details by ID
-app.get("/api/livestock/:id", (req, res) => {
+app.get(["/api/livestock/:id", "/livestock/:id"], (req, res) => {
   const item = mockLivestock.find((m) => m.id === req.params.id);
   if (!item) {
     return res.status(404).json({ success: false, message: "Мал табылган жок" });
@@ -410,7 +410,7 @@ app.get("/api/livestock/:id", (req, res) => {
 });
 
 // 3. Online Veterinary Certificate Inspection Endpoint
-app.post("/api/verify-certificate", (req, res) => {
+app.post(["/api/verify-certificate", "/verify-certificate"], (req, res) => {
   const { certificateNumber } = req.body;
   if (!certificateNumber) {
     return res.status(400).json({ success: false, message: "Сертификаттын номерин жазыңыз" });
@@ -488,7 +488,7 @@ app.post("/api/verify-certificate", (req, res) => {
 });
 
 // 4. Cultural Event Livestock Calculator (Algorithmic + Custom Rules)
-app.post("/api/calculate-event", (req, res) => {
+app.post(["/api/calculate-event", "/calculate-event"], (req, res) => {
   const { eventType, guests, budget, region } = req.body;
   const guestCount = Math.max(10, Number(guests) || 100);
   const budgetNum = Number(budget) || 150000;
@@ -603,7 +603,7 @@ function formatContentsPayload(conversationHistory: any[], currentMessage: strin
 }
 
 // 5. Digital Aksakal AI Assistant Chatbot (Gemini 3.8 Flash with cultural grounding)
-app.post("/api/aksakal-chat", async (req, res) => {
+app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
   const { message, conversationHistory, language = "ky" } = req.body;
 
   if (!message || typeof message !== "string") {
@@ -1074,7 +1074,7 @@ app.post("/api/aksakal-chat", async (req, res) => {
 });
 
 // AI Diagnostic Endpoint to verify Gemini key & API status
-app.get("/api/ai-status", async (req, res) => {
+app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
   const rawKey =
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
@@ -1134,7 +1134,7 @@ app.get("/api/ai-status", async (req, res) => {
 });
 
 // 6. Create Order / Safe Escrow Booking
-app.post("/api/orders", (req, res) => {
+app.post(["/api/orders", "/orders"], (req, res) => {
   const { livestockId, buyerName, buyerPhone, eventDate, eventType, deliveryType, deliveryAddress } = req.body;
 
   const livestock = mockLivestock.find((m) => m.id === livestockId);
@@ -1176,12 +1176,12 @@ app.post("/api/orders", (req, res) => {
 });
 
 // 7. Get orders list
-app.get("/api/orders", (req, res) => {
+app.get(["/api/orders", "/orders"], (req, res) => {
   res.json({ success: true, data: mockOrders });
 });
 
 // 8. Add new livestock listing (for Seller mode)
-app.post("/api/livestock", (req, res) => {
+app.post(["/api/livestock", "/livestock"], (req, res) => {
   const body = req.body;
   const newItem: LivestockItem = {
     id: "mal-" + (mockLivestock.length + 101),
@@ -1255,4 +1255,10 @@ async function startServer() {
   });
 }
 
-startServer();
+// In local dev and container environments (Cloud Run), start the HTTP server.
+// On Vercel, the app is imported and invoked as a Serverless Function.
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
