@@ -116,6 +116,7 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   source?: "gemini-ai" | "cultural-knowledge-base";
+  geminiError?: string;
 }
 
 export interface EventCalculation {

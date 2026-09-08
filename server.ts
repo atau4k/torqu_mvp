@@ -646,6 +646,8 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
 4. Тилди так карманыңыз: Суроо кайсы тилде болсо (${language === "ru" ? "орусча" : "кыргызча"}), жооп толугу менен ошол тилде болсун. Жооптор монотондуу скрипт сыяктуу эмес, жандуу, бай тилде түзүлсүн.`;
 
   const ai = getGenAI();
+  let geminiLastError: string | null = null;
+  let geminiErrorType: string | null = null;
 
   if (ai) {
     try {
@@ -672,6 +674,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
         } catch (modelErr: any) {
           const errStr = modelErr?.message || String(modelErr);
           console.warn(`[Gemini API] Candidate model ${model} failed:`, errStr);
+          geminiLastError = errStr;
 
           // If authentication or permission error (e.g. 401, ACCESS_TOKEN_TYPE_UNSUPPORTED, API_KEY_INVALID),
           // retrying with another model will only cause extra latency, so break immediately
@@ -682,6 +685,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
             errStr.includes("API_KEY_INVALID") ||
             errStr.includes("PERMISSION_DENIED")
           ) {
+            geminiErrorType = "AUTHENTICATION_ERROR";
             console.error("[Gemini API Auth Error] API key authentication failed. Notice: Make sure Generative Language API is enabled in your Google Cloud Project or create key in Google AI Studio (aistudio.google.com).");
             break;
           }
@@ -695,9 +699,13 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
           source: "gemini-ai",
         });
       }
-    } catch (outerErr) {
+    } catch (outerErr: any) {
+      geminiLastError = outerErr?.message || String(outerErr);
       console.warn("[Aksakal Chat Engine] Gemini processing error, gracefully falling back:", outerErr);
     }
+  } else {
+    geminiErrorType = "MISSING_KEY";
+    geminiLastError = "GEMINI_API_KEY is not defined in environment variables";
   }
 
   // Dynamic Multi-Thematic Expert Engine (Contextual, alive, avoids scripted monotony)
@@ -785,7 +793,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     lowerMsg.includes("инфляци") ||
     lowerMsg.includes("доллар") ||
     lowerMsg.includes("сом") ||
-    lowerMsg.includes("крипт") ||
+    (lowerMsg.includes("крипт") && !lowerMsg.includes("скрипт")) ||
     lowerMsg.includes("биткоин") ||
     lowerMsg.includes("деньги") ||
     lowerMsg.includes("инвестиц") ||
@@ -839,8 +847,17 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
         `Кыргызда тойлордун көбү күзүндө, мал жайлоодон семирип түшкөн мезгилде («согум маалында») өткөрүлгөнү да ушундан. Аба ырайынын ыргагы малдын салмагына жана дасторкондун берекесине түздөн-түз байланыштуу.\n\n` +
         `Сиз кайсы мезгилге же кайсы айга иш-чара пландап жатасыз? Мезгилине жараша малдын эң семизин тандап берейин.`;
     }
-  // 5. Technology, AI, Digital
+  // 5. Technology, AI, Digital, API & Connection Status
   } else if (
+    lowerMsg.includes("api") ||
+    lowerMsg.includes("скрипт") ||
+    lowerMsg.includes("подключ") ||
+    lowerMsg.includes("байланыш") ||
+    lowerMsg.includes("gemini") ||
+    lowerMsg.includes("ошибка") ||
+    lowerMsg.includes("ката") ||
+    lowerMsg.includes("почему скрипт") ||
+    lowerMsg.includes("не работает") ||
     lowerMsg.includes("жасалма интеллект") ||
     lowerMsg.includes("робот") ||
     lowerMsg.includes("интернет") ||
@@ -851,7 +868,45 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     lowerMsg.includes("ai") ||
     lowerMsg.includes("бот")
   ) {
-    if (isRu) {
+    const isApiInquiry =
+      lowerMsg.includes("api") ||
+      lowerMsg.includes("скрипт") ||
+      lowerMsg.includes("gemini") ||
+      lowerMsg.includes("подключ") ||
+      lowerMsg.includes("байланыш") ||
+      lowerMsg.includes("ошибка");
+
+    if (isApiInquiry) {
+      if (isRu) {
+        reply =
+          `**Информация о подключении к Google Gemini AI:**\n\n` +
+          (geminiErrorType === "AUTHENTICATION_ERROR"
+            ? `⚠️ **Статус:** Обнаружена ошибка аутентификации API-ключа (401 UNAUTHENTICATED / ACCESS_TOKEN_TYPE_UNSUPPORTED). Это означает, что текущий ключ в переменной \`GEMINI_API_KEY\` не авторизован сервисом Google Generative Language API.\n\n` +
+              `Поэтому чатбот сейчас отвечает в **резервном режиме** из встроенной базы знаний и алгоритмов.\n\n` +
+              `**Как активировать живые ответы Gemini:**\n` +
+              `1. Откройте [Google AI Studio](https://aistudio.google.com/app/apikey).\n` +
+              `2. Нажмите **"Create API key"** и выберите **"Create API key in new project"** (в новом проекте автоматически включаются все нужные доступы к Generative Language API).\n` +
+              `3. Вставьте полученный ключ в **Settings > Secrets** (в AI Studio) или в **Environment Variables** (в панели Vercel) для переменной \`GEMINI_API_KEY\` и перезапустите проект.`
+            : !ai
+            ? `⚠️ **Статус:** Переменная окружения \`GEMINI_API_KEY\` не найдена на сервере. Чатбот отвечает на основе встроенных культурно-экспертных сценариев.\n\n` +
+              `Для подключения живого искусственного интеллекта укажите валидный \`GEMINI_API_KEY\` в переменных окружения.`
+            : `ℹ️ **Статус подключения:** Сервер настроен. Однако при генерации ответа возникла задержка или ошибка: *${geminiLastError || "таймаут запроса"}*. Ответ предоставлен из локальной экспертной базы знаний.`);
+      } else {
+        reply =
+          `**Google Gemini AI менен байланыш абалы:**\n\n` +
+          (geminiErrorType === "AUTHENTICATION_ERROR"
+            ? `⚠️ **Абал:** API ачкычты текшерүүдө ката кетти (401 UNAUTHENTICATED / ACCESS_TOKEN_TYPE_UNSUPPORTED). Бул учурдагы \`GEMINI_API_KEY\` Google'дун Generative Language кызматы тарабынан кабыл алынбаганын билдирет.\n\n` +
+              `Ошондуктан чатбот учурда **резервдик режимде** (жергиликтүү билим базасы жана эсептөө алгоритмдери) жооп берип жатат.\n\n` +
+              `**Жандуу Gemini AI'ды кантип иштетсе болот:**\n` +
+              `1. [Google AI Studio](https://aistudio.google.com/app/apikey) сайтына кириңиз.\n` +
+              `2. **"Create API key"** басып, **"Create API key in new project"** тандаңыз (жаңы долбоордо керектүү уруксаттар дароо автоматтык түрдө кошулат).\n` +
+              `3. Ачкычты **Settings > Secrets** бөлүмүнө же Vercel'деги **Environment Variables** бөлүмүнө \`GEMINI_API_KEY\` деп кошуңуз.`
+            : !ai
+            ? `⚠️ **Абал:** \`GEMINI_API_KEY\` өзгөрмөсү табылган жок. Чатбот кыргыз салты жана мал чарбасы боюнча орнотулган билим базасынан жооп берүүдө.\n\n` +
+              `Жандуу AI моделди туташтыруу үчүн \`GEMINI_API_KEY\` коюңуз.`
+            : `ℹ️ **Абал:** Gemini серверине суроо жөнөтүүдө ката болду: *${geminiLastError || "байланыш үзүлдү"}*. Жооп локалдык базадан берилди.`);
+      }
+    } else if (isRu) {
       reply =
         `**Технологии и цифровая трансформация скотоводства:**\n\n` +
         `Искусственный интеллект и цифровые системы сегодня стремительно меняют мир — от анализа больших данных до автоматизации повседневных задач. Примечательно, что даже одна из древнейших сфер человечества — животноводство — переживает цифровую революцию.\n\n` +
@@ -1070,6 +1125,16 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     success: true,
     reply,
     source: "cultural-knowledge-base",
+    geminiError: geminiLastError
+      ? (geminiErrorType === "AUTHENTICATION_ERROR"
+          ? "Gemini API: 401 UNAUTHENTICATED (Google AI ачкычы текшерилген жок / Ключ не авторизован)"
+          : `Gemini API: ${geminiLastError.substring(0, 100)}`)
+      : (!ai ? "GEMINI_API_KEY орнотулган жок / Ключ не задан" : undefined),
+    geminiStatus: {
+      connected: false,
+      errorType: geminiErrorType || (!ai ? "MISSING_KEY" : "API_ERROR"),
+      details: geminiLastError || (!ai ? "GEMINI_API_KEY is not defined" : "Failed to generate AI response"),
+    },
   });
 });
 

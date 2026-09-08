@@ -1,7 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ChatMessage, Language } from "../types";
 import { SAMPLE_QUESTIONS, TRANSLATIONS } from "../data/culturalData";
-import { Send, Sparkles, Volume2, X, RotateCcw, Bot } from "lucide-react";
+import {
+  Send,
+  Sparkles,
+  Volume2,
+  X,
+  RotateCcw,
+  Bot,
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
+} from "lucide-react";
 import { KyrgyzOrnament } from "./KyrgyzOrnament";
 
 interface AksakalChatModalProps {
@@ -9,6 +21,17 @@ interface AksakalChatModalProps {
   onClose: () => void;
   language: Language;
   initialPrompt?: string;
+}
+
+interface AiStatusData {
+  configured: boolean;
+  status: "active" | "missing_key" | "init_failed" | "error";
+  model?: string;
+  errorType?: string;
+  keyPrefix?: string;
+  details?: string;
+  resolutionGuide?: string;
+  message?: string;
 }
 
 export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
@@ -19,6 +42,28 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
 }) => {
   const t = TRANSLATIONS[language];
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [aiStatus, setAiStatus] = useState<AiStatusData | null>(null);
+  const [showStatusDetails, setShowStatusDetails] = useState(false);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+
+  const checkAiStatus = async () => {
+    setIsCheckingStatus(true);
+    try {
+      const res = await fetch("/api/ai-status");
+      const data = await res.json();
+      setAiStatus(data);
+    } catch {
+      // ignore
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      checkAiStatus();
+    }
+  }, [isOpen]);
 
   // Initialize or update welcome message on language change if only welcome is present
   useEffect(() => {
@@ -93,8 +138,22 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           text: data.reply,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           source: data.source || "gemini-ai",
+          geminiError: data.geminiError,
         };
         setMessages((prev) => [...prev, aksakalReply]);
+
+        if (data.geminiStatus && (!aiStatus || aiStatus.status !== "active")) {
+          setAiStatus((prev) => ({
+            configured: true,
+            status: data.geminiStatus.errorType === "MISSING_KEY" ? "missing_key" : "error",
+            errorType: data.geminiStatus.errorType,
+            details: data.geminiStatus.details,
+            resolutionGuide:
+              data.geminiStatus.errorType === "AUTHENTICATION_ERROR"
+                ? "Ключ API не авторизован (401). Создайте новый ключ в Google AI Studio (aistudio.google.com) в новом проекте."
+                : undefined,
+          }));
+        }
       } else {
         throw new Error(data?.message || "Жооп алынган жок");
       }
@@ -194,6 +253,137 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           </div>
         </div>
 
+        {/* AI Engine Status Banner */}
+        {aiStatus && (
+          <div className="bg-[#FAF3E8] border-b border-[#E8DCCB] px-3 sm:px-4 py-2 text-xs text-[#5D4E37] flex flex-col gap-1.5 transition-all">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                {aiStatus.status === "active" ? (
+                  <>
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <span className="font-semibold text-emerald-800 text-[11px] flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-emerald-600" />
+                      Gemini AI Онлайн
+                    </span>
+                    <span className="text-[10px] text-emerald-700/80 font-mono">
+                      ({aiStatus.model || "gemini-3.8-flash"})
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span className="font-medium text-amber-900 text-[11px]">
+                      {language === "ky"
+                        ? "Резервдик режим (Жергиликтүү билим базасы)"
+                        : "Резервный режим (Локальная база знаний)"}
+                    </span>
+                    {aiStatus.errorType === "AUTHENTICATION_ERROR" && (
+                      <span className="text-[9px] bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded font-mono font-bold">
+                        API 401
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  id="btn-ai-status-toggle"
+                  onClick={() => setShowStatusDetails(!showStatusDetails)}
+                  className="text-[11px] font-medium text-[#8B1E1E] hover:underline flex items-center gap-0.5 cursor-pointer"
+                >
+                  <span>
+                    {showStatusDetails
+                      ? language === "ky"
+                        ? "Жабуу"
+                        : "Скрыть"
+                      : language === "ky"
+                      ? "Абал / Оңдоо"
+                      : "Статус / Настройка"}
+                  </span>
+                  {showStatusDetails ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                </button>
+
+                <button
+                  id="btn-refresh-ai-status"
+                  onClick={checkAiStatus}
+                  disabled={isCheckingStatus}
+                  title={language === "ky" ? "Кайра текшерүү" : "Обновить статус"}
+                  className="text-[#7D705C] hover:text-[#8B1E1E] transition-colors p-1"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isCheckingStatus ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+            </div>
+
+            {showStatusDetails && (
+              <div className="pt-1.5 border-t border-[#E0D3BF] text-[11px] leading-relaxed text-[#5A4930] space-y-1.5 animate-in fade-in">
+                {aiStatus.status === "active" ? (
+                  <div className="flex items-start gap-1.5 text-emerald-800 bg-emerald-50 p-2 rounded border border-emerald-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <div>
+                      <p className="font-semibold">
+                        {language === "ky" ? "Gemini AI толук туташтырылган" : "Gemini AI успешно подключен"}
+                      </p>
+                      <p className="text-[10px] text-emerald-700">
+                        {language === "ky"
+                          ? "Чатбот суроолорго жандуу нейротармак аркылуу динамикалык түрдө жооп берип жатат."
+                          : "Чатбот отвечает в режиме реального времени через официальный Google Gen AI SDK."}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-stone-800">
+                    <div className="font-semibold text-amber-900 flex items-center gap-1.5 text-xs">
+                      <span>
+                        {aiStatus.errorType === "AUTHENTICATION_ERROR"
+                          ? language === "ky"
+                            ? "⚠️ Gemini API: 401 Авторизация катасы (UNAUTHENTICATED)"
+                            : "⚠️ Ошибка авторизации Gemini API (401 UNAUTHENTICATED)"
+                          : language === "ky"
+                          ? "ℹ️ Gemini ачкычы табылган жок"
+                          : "ℹ️ Переменная GEMINI_API_KEY не задана"}
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] text-stone-700">
+                      {language === "ky"
+                        ? "Эмнеге жооптор скрипт сыяктуу? Серверде коюлган GEMINI_API_KEY ачкычы Google'дун Generative Language кызматы тарабынан кабыл алынбагандыктан (401 катасы), чатбот сурооңузга жоопсуз калтырбай, кыргыз салттары жана мал тандоо боюнча алдын ала даярдалган эксперттик билим базасынан жооп берүүдө."
+                        : "Почему чатбот выдает заготовленный ответ? Так как текущий ключ GEMINI_API_KEY не проходит авторизацию на серверах Google (ошибка 401), система во избежание сбоя переключается на встроенный экспертный модуль по традициям и скоту."}
+                    </p>
+
+                    <div className="bg-white/90 p-2 rounded border border-amber-200 text-[11px] space-y-1">
+                      <div className="font-bold text-[#8B1E1E]">
+                        {language === "ky" ? "Жандуу Gemini AI'ды кантип кошуу керек:" : "Как подключить живой Gemini AI:"}
+                      </div>
+                      <ol className="list-decimal list-inside space-y-1 text-stone-800 text-[11px]">
+                        <li>
+                          {language === "ky"
+                            ? "Google AI Studio'дон (aistudio.google.com/app/apikey) 'Create API key in new project' тандаңыз."
+                            : "Перейдите на aistudio.google.com/app/apikey и создайте ключ кнопкой «Create API key in new project»."}
+                        </li>
+                        <li>
+                          {language === "ky"
+                            ? "Google Cloud Console'до 'Generative Language API' күйгүзүлгөнүн текшериңиз."
+                            : "Убедитесь, что в проекте активирован Generative Language API (при создании в AI Studio это делается автоматически)."}
+                        </li>
+                        <li>
+                          {language === "ky"
+                            ? "Ачкычты Settings > Secrets (же Vercel Environment Variables) бөлүмүнө GEMINI_API_KEY деп кошуңуз."
+                            : "Вставьте ключ в Settings > Secrets (в AI Studio) или в Environment Variables проекта Vercel для переменной GEMINI_API_KEY."}
+                        </li>
+                      </ol>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Chat Messages Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#FAF7F2]">
           {messages.map((msg) => (
@@ -227,14 +417,26 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                 <div className="whitespace-pre-line">{msg.text}</div>
 
                 <div
-                  className={`text-[9px] mt-1.5 flex items-center gap-1 ${
+                  className={`text-[9px] mt-1.5 flex items-center gap-1.5 ${
                     msg.sender === "user" ? "text-white/70 justify-end" : "text-[#888177]"
                   }`}
                 >
                   <span>{msg.timestamp}</span>
-                  {msg.source === "gemini-ai" && (
-                    <span className="text-[9px] text-[#D97706] font-medium">• Gemini AI</span>
-                  )}
+                  {msg.source === "gemini-ai" ? (
+                    <span className="text-[9px] text-[#D97706] font-medium flex items-center gap-0.5">
+                      • <Sparkles className="w-2.5 h-2.5 inline" /> Gemini AI
+                    </span>
+                  ) : msg.sender === "aksakal" ? (
+                    <span
+                      className="text-[9px] text-[#888177] flex items-center gap-0.5"
+                      title={msg.geminiError || "Локальная база"}
+                    >
+                      • {language === "ky" ? "Локалдык билим базасы" : "Локальная база"}
+                      {msg.geminiError && (
+                        <span className="text-amber-700 font-medium"> (API 401)</span>
+                      )}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </div>
