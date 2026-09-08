@@ -6,7 +6,6 @@ import {
   Eye,
   MessageSquare,
   CheckCircle,
-  PlusCircle,
   Clock,
   Award,
   ChevronRight,
@@ -48,30 +47,6 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Seller Hero Header */}
-      <div className="bg-[#1E1B18] text-[#FAF7F2] p-4 rounded-2xl border border-[#3E3832] shadow-md flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] bg-[#D97706] text-white px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-              {language === "ky" ? "B2B Фермердик панель" : "B2B Кабинет фермера"}
-            </span>
-            <span className="text-xs text-[#A89F91]">«Ала-Тоо Берекеси» КХ</span>
-          </div>
-          <h2 className="text-base sm:text-lg font-bold mt-1 font-['Cinzel',serif]">
-            {language === "ky" ? "Фермердин жеке кабинети" : "Личный кабинет фермера"}
-          </h2>
-        </div>
-
-        <button
-          id="btn-add-livestock-trigger"
-          onClick={onOpenAddModal}
-          className="px-3.5 py-2 rounded-xl bg-[#8B1E1E] hover:bg-[#A82424] text-white text-xs font-bold flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>{language === "ky" ? "Жаңы мал кошуу" : "Добавить скот"}</span>
-        </button>
-      </div>
-
       {/* 4 Metric Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="bg-white p-3 rounded-xl border border-[#E5DFD5] shadow-xs">

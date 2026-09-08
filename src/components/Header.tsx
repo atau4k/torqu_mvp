@@ -1,8 +1,8 @@
 import React from "react";
 import { KyrgyzOrnament } from "./KyrgyzOrnament";
-import { Language, UserRole } from "../types";
+import { Language, UserRole, UserProfile } from "../types";
 import { TRANSLATIONS } from "../data/culturalData";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, User, Store, ShoppingBag, RefreshCw } from "lucide-react";
 
 interface HeaderProps {
   language: Language;
@@ -16,6 +16,8 @@ interface HeaderProps {
   phoneFrameMode?: boolean;
   onTogglePhoneFrame?: () => void;
   userName?: string;
+  userProfile?: UserProfile | null;
+  onOpenRegistration?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -27,8 +29,12 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenVetModal,
   activeTab,
   setActiveTab,
+  userProfile,
+  onOpenRegistration,
 }) => {
   const t = TRANSLATIONS[language] || TRANSLATIONS.ky;
+  const isKy = language === "ky";
+  const isFarmer = userRole === "seller";
 
   const handleLangChange = (newLang: Language) => {
     if (onLanguageChange) onLanguageChange(newLang);
@@ -42,13 +48,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleRoleToggle = (role: UserRole) => {
     if (onRoleChange) onRoleChange(role);
-    if (setActiveTab) {
-      if (role === "seller") {
-        setActiveTab("seller");
-      } else if (activeTab === "seller") {
-        setActiveTab("market");
-      }
-    }
   };
 
   return (
@@ -57,8 +56,8 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Left: Brand Crest & Title */}
         <div
           className="flex items-center gap-2 cursor-pointer flex-shrink-0"
-          onClick={() => setActiveTab && setActiveTab("home")}
-          title="Башкы бетке өтүү"
+          onClick={() => setActiveTab && setActiveTab(isFarmer ? "seller" : "home")}
+          title={isKy ? "Башкы бетке өтүү" : "На главную"}
         >
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#FAF7F2] p-0.5 sm:p-1 flex items-center justify-center shadow-inner flex-shrink-0">
             <KyrgyzOrnament variant="bull-crest" color="#8B1E1E" className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -71,51 +70,88 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="text-[9px] sm:text-[10px] px-1 sm:px-1.5 py-0.5 rounded bg-[#FAF7F2]/20 font-medium tracking-wide">
                 КР
               </span>
+              {isFarmer && (
+                <span className="text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded bg-[#D97706] text-white font-bold tracking-wide">
+                  B2B
+                </span>
+              )}
             </div>
             <p className="text-[10px] sm:text-[11px] text-[#FAF7F2]/80 leading-none truncate">
-              Torqu • Вет-көзөмөл
+              {isFarmer
+                ? (isKy ? "Фермердик башкаруу" : "Кабинет фермера")
+                : "Torqu • Вет-көзөмөл"}
             </p>
           </div>
         </div>
 
         {/* Center/Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-          {/* Quick Vet Verify Button */}
+          {/* Quick Vet Verify Button (Buyer oriented, but available) */}
           <button
             id="btn-quick-vet-check"
             onClick={onOpenVetModal}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-full bg-[#FAF7F2]/15 hover:bg-[#FAF7F2]/25 text-[#FAF7F2] border border-[#FAF7F2]/30 transition-all font-medium"
-            title={language === "ky" ? "Онлайн вет-паспорт текшерүү" : "Онлайн проверка вет-паспорта"}
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-full bg-[#FAF7F2]/15 hover:bg-[#FAF7F2]/25 text-[#FAF7F2] border border-[#FAF7F2]/30 transition-all font-medium"
+            title={isKy ? "Онлайн вет-паспорт текшерүү" : "Онлайн проверка вет-паспорта"}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-[#F59E0B]" />
-            <span className="hidden md:inline">{language === "ky" ? "Вет-паспорт КР" : "Вет-паспорт КР"}</span>
+            <span className="hidden lg:inline">{isKy ? "Вет-паспорт КР" : "Вет-паспорт КР"}</span>
           </button>
 
-          {/* Role Switcher Pill (Visible on tablets and desktop; mobile uses bottom nav) */}
-          <div className="hidden sm:flex items-center bg-[#6E1616] p-0.5 rounded-lg border border-[#A02828] text-xs">
+          {/* User Profile Badge & Quick Switch Button */}
+          {userProfile ? (
+            <button
+              id="btn-header-profile-badge"
+              onClick={onOpenRegistration}
+              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg bg-[#5F1212] hover:bg-[#4E0E0E] border border-[#A02828] text-xs transition-all"
+              title={isKy ? "Профиль же эсепти алмаштыруу" : "Сменить аккаунт или профиль"}
+            >
+              {isFarmer ? (
+                <Store className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+              ) : (
+                <ShoppingBag className="w-3.5 h-3.5 text-[#FAF7F2] flex-shrink-0" />
+              )}
+              <span className="text-[11px] sm:text-xs font-semibold max-w-[100px] sm:max-w-[140px] truncate">
+                {userProfile.name.split(" ")[0]} ({isFarmer ? (isKy ? "Фермер" : "Фермер") : (isKy ? "Кардар" : "Покупатель")})
+              </span>
+              <RefreshCw className="w-3 h-3 text-[#FAF7F2]/60 hidden sm:inline" />
+            </button>
+          ) : (
+            <button
+              onClick={onOpenRegistration}
+              id="btn-header-register"
+              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-all shadow-xs"
+            >
+              {isKy ? "Катталуу" : "Регистрация"}
+            </button>
+          )}
+
+          {/* Role Switcher Pill (Direct toggle between Buyer and Farmer interfaces) */}
+          <div className="flex items-center bg-[#6E1616] p-0.5 rounded-lg border border-[#A02828] text-xs">
             <button
               id="btn-role-buyer"
               type="button"
               onClick={() => handleRoleToggle("buyer")}
               className={`px-2 py-1 rounded-md transition-all text-[11px] sm:text-xs font-medium ${
-                userRole === "buyer" && activeTab !== "seller"
+                userRole === "buyer"
                   ? "bg-[#FAF7F2] text-[#8B1E1E] shadow-sm font-bold"
                   : "text-[#FAF7F2]/80 hover:text-white"
               }`}
+              title={isKy ? "Сатып алуучу режимине өтүү" : "Режим покупателя"}
             >
-              {language === "ky" ? "Сатып алуучу" : "Покупатель"}
+              {isKy ? "Кардар" : "Покупатель"}
             </button>
             <button
               id="btn-role-seller"
               type="button"
               onClick={() => handleRoleToggle("seller")}
               className={`px-2 py-1 rounded-md transition-all text-[11px] sm:text-xs font-medium ${
-                userRole === "seller" || activeTab === "seller"
+                userRole === "seller"
                   ? "bg-[#FAF7F2] text-[#8B1E1E] shadow-sm font-bold"
                   : "text-[#FAF7F2]/80 hover:text-white"
               }`}
+              title={isKy ? "Фермер режимине өтүү" : "Режим фермера"}
             >
-              {language === "ky" ? "Фермер" : "Фермер"}
+              {isKy ? "Фермер" : "Фермер"}
             </button>
           </div>
 

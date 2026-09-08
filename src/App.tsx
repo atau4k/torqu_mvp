@@ -9,7 +9,11 @@ import { EscrowCheckoutModal } from "./components/EscrowCheckoutModal";
 import { SellerDashboard } from "./components/SellerDashboard";
 import { OrdersView } from "./components/OrdersView";
 import { AddLivestockModal } from "./components/AddLivestockModal";
-import { Livestock, Language, OrderItem } from "./types";
+import { RegistrationModal } from "./components/RegistrationModal";
+import { ProfileView } from "./components/ProfileView";
+import { FarmerOrdersView } from "./components/FarmerOrdersView";
+import { FarmerLivestockManager } from "./components/FarmerLivestockManager";
+import { Livestock, Language, OrderItem, UserProfile, UserRole } from "./types";
 import { TRANSLATIONS } from "./data/culturalData";
 import {
   Home,
@@ -18,6 +22,9 @@ import {
   ClipboardList,
   Store,
   ShieldCheck,
+  LayoutDashboard,
+  Layers,
+  User,
 } from "lucide-react";
 
 // Default initial livestock to guarantee instant rendering before API returns
@@ -195,7 +202,42 @@ const INITIAL_LIVESTOCK: Livestock[] = [
 ];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<"home" | "market" | "chat" | "orders" | "seller">("home");
+  // User Profile & Role State (Persistent across sessions)
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem("torqu_user_profile");
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return null;
+  });
+
+  // If no profile saved, show the role selection/registration modal at the beginning
+  const [isRegistrationOpen, setIsRegistrationOpen] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("torqu_user_profile");
+      return !saved;
+    } catch {
+      return true;
+    }
+  });
+
+  const userRole: UserRole = userProfile?.role || "buyer";
+
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem("torqu_user_profile");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.role === "seller" ? "farmer_dashboard" : "home";
+      }
+    } catch {
+      // ignore
+    }
+    return "home";
+  });
+
   const [language, setLanguage] = useState<Language>(() => {
     try {
       const saved = localStorage.getItem("mal_consult_lang");
@@ -205,6 +247,7 @@ export default function App() {
     }
     return "ky";
   });
+
   const [livestockList, setLivestockList] = useState<Livestock[]>(INITIAL_LIVESTOCK);
   const [orders, setOrders] = useState<OrderItem[]>([
     {
@@ -232,6 +275,66 @@ export default function App() {
     } catch {
       // ignore
     }
+  };
+
+  // Switch between buyer & seller accounts
+  const handleRoleChange = (newRole: UserRole) => {
+    if (userProfile) {
+      const updated: UserProfile = { ...userProfile, role: newRole };
+      setUserProfile(updated);
+      try {
+        localStorage.setItem("torqu_user_profile", JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+    } else {
+      const defaultProfile: UserProfile = {
+        id: "usr-" + Date.now(),
+        name: newRole === "seller" ? "Бакытбек Асанов" : "Айдана Өмүрова",
+        phone: newRole === "seller" ? "+996 772 889 911" : "+996 700 123 456",
+        role: newRole,
+        region: "Chuy",
+        farmName: newRole === "seller" ? "«Сокулук Берекеси» КХ" : undefined,
+        registeredAt: new Date().toISOString().split("T")[0],
+      };
+      setUserProfile(defaultProfile);
+      try {
+        localStorage.setItem("torqu_user_profile", JSON.stringify(defaultProfile));
+      } catch {
+        // ignore
+      }
+    }
+
+    if (newRole === "seller") {
+      setActiveTab("farmer_dashboard");
+    } else {
+      setActiveTab("home");
+    }
+  };
+
+  const handleRegister = (newProfile: UserProfile) => {
+    setUserProfile(newProfile);
+    try {
+      localStorage.setItem("torqu_user_profile", JSON.stringify(newProfile));
+    } catch {
+      // ignore
+    }
+    setIsRegistrationOpen(false);
+    if (newProfile.role === "seller") {
+      setActiveTab("farmer_dashboard");
+    } else {
+      setActiveTab("home");
+    }
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem("torqu_user_profile");
+    } catch {
+      // ignore
+    }
+    setUserProfile(null);
+    setIsRegistrationOpen(true);
   };
 
   // Modal states
@@ -295,148 +398,330 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F5EFEB] text-[#1E1B18] flex flex-col font-['Plus_Jakarta_Sans',sans-serif]">
-      {/* Top Header */}
+      {/* Top Header with Role Switcher and User Profile */}
       <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         language={language}
         onLanguageChange={handleSetLanguage}
         setLanguage={handleSetLanguage}
+        userRole={userRole}
+        onRoleChange={handleRoleChange}
+        userProfile={userProfile}
+        onOpenRegistration={() => setIsRegistrationOpen(true)}
         onOpenVetModal={() => handleOpenVetModal()}
       />
 
-      {/* Main Content Area - Generous bottom padding to ensure footer never covers scrollable content */}
+      {/* Main Content Area - Distinct interfaces for Farmer and Buyer */}
       <main className="flex-1 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-36 sm:pb-32 space-y-4">
-        {/* Tab 1: Home (Event Calculator + Recommended Livestock + Aksakal) */}
-        {activeTab === "home" && (
-          <EventCalculator
-            language={language}
-            onOpenAksakalChat={(prompt) => handleOpenChat(prompt)}
-            onSelectLivestock={(item) => setSelectedLivestock(item)}
-            livestockList={livestockList}
-          />
+        {userRole === "buyer" ? (
+          /* ================= BUYER INTERFACE ================= */
+          <>
+            {/* Buyer Tab 1: Home (Toi Meat Calculator + Recommended Livestock + Aksakal) */}
+            {activeTab === "home" && (
+              <EventCalculator
+                language={language}
+                onOpenAksakalChat={(prompt) => handleOpenChat(prompt)}
+                onSelectLivestock={(item) => setSelectedLivestock(item)}
+                livestockList={livestockList}
+              />
+            )}
+
+            {/* Buyer Tab 2: Market (Search, Category Pills, Livestock Cards, Filters) */}
+            {activeTab === "market" && (
+              <MarketplaceView
+                livestockList={livestockList}
+                onSelectLivestock={(item) => setSelectedLivestock(item)}
+                language={language}
+                onOpenVetModal={() => handleOpenVetModal()}
+              />
+            )}
+
+            {/* Buyer Tab 3: Orders (Escrow Deals, Logistics Tracking) */}
+            {activeTab === "orders" && (
+              <OrdersView
+                orders={orders}
+                language={language}
+                onOpenVetModal={(cert) => handleOpenVetModal(cert)}
+              />
+            )}
+
+            {/* Buyer Tab 4: Profile (Buyer settings, switch to Farmer, preferences) */}
+            {activeTab === "profile" && (
+              <ProfileView
+                userProfile={
+                  userProfile || {
+                    id: "guest",
+                    name: "Айдана Өмүрова",
+                    phone: "+996 700 123 456",
+                    role: "buyer",
+                    region: "Chuy",
+                    preferredEvent: "Кыз узатуу той",
+                    registeredAt: "2026-03-01",
+                  }
+                }
+                language={language}
+                orders={orders}
+                livestockList={livestockList}
+                onSwitchRole={() => handleRoleChange("seller")}
+                onEditProfile={() => setIsRegistrationOpen(true)}
+                onLogout={handleLogout}
+              />
+            )}
+          </>
+        ) : (
+          /* ================= FARMER / SELLER INTERFACE ================= */
+          <>
+            {/* Farmer Tab 1: Analytics Dashboard & Price Barometer */}
+            {activeTab === "farmer_dashboard" && (
+              <SellerDashboard
+                language={language}
+                onOpenAddModal={() => setIsAddLivestockOpen(true)}
+                orders={orders}
+                livestockList={livestockList}
+              />
+            )}
+
+            {/* Farmer Tab 2: Livestock Lot Management */}
+            {activeTab === "farmer_livestock" && (
+              <FarmerLivestockManager
+                livestockList={livestockList}
+                language={language}
+                onOpenAddModal={() => setIsAddLivestockOpen(true)}
+                onSelectLivestock={(item) => setSelectedLivestock(item)}
+                userProfile={userProfile || undefined}
+              />
+            )}
+
+            {/* Farmer Tab 3: Incoming Escrow Customer Orders */}
+            {activeTab === "farmer_orders" && (
+              <FarmerOrdersView
+                orders={orders}
+                language={language}
+                userProfile={userProfile || undefined}
+              />
+            )}
+
+            {/* Farmer Tab 4: Farm Profile & Settings */}
+            {activeTab === "profile" && (
+              <ProfileView
+                userProfile={
+                  userProfile || {
+                    id: "guest",
+                    name: "Бакытбек Асанов",
+                    phone: "+996 772 889 911",
+                    role: "seller",
+                    region: "Chuy",
+                    farmName: "«Сокулук Берекеси» КХ",
+                    specialization: "Семиз букалар & Арашан кочкорлору",
+                    registeredAt: "2026-03-01",
+                  }
+                }
+                language={language}
+                orders={orders}
+                livestockList={livestockList}
+                onSwitchRole={() => handleRoleChange("buyer")}
+                onEditProfile={() => setIsRegistrationOpen(true)}
+                onLogout={handleLogout}
+                onOpenAddLivestock={() => setIsAddLivestockOpen(true)}
+              />
+            )}
+          </>
         )}
 
-        {/* Tab 2: Market (Search, Category Pills, Livestock Cards, Filters) */}
-        {activeTab === "market" && (
-          <MarketplaceView
-            livestockList={livestockList}
-            onSelectLivestock={(item) => setSelectedLivestock(item)}
-            language={language}
-            onOpenVetModal={() => handleOpenVetModal()}
-          />
-        )}
-
-        {/* Tab 3: Orders (Escrow Deals, Logistics Tracking) */}
-        {activeTab === "orders" && (
-          <OrdersView
-            orders={orders}
-            language={language}
-            onOpenVetModal={(cert) => handleOpenVetModal(cert)}
-          />
-        )}
-
-        {/* Tab 4: Seller (B2B Farmer Dashboard, Analytics, Horse Auction) */}
-        {activeTab === "seller" && (
-          <SellerDashboard
-            language={language}
-            onOpenAddModal={() => setIsAddLivestockOpen(true)}
-            orders={orders}
-            livestockList={livestockList}
-          />
-        )}
-
-        {/* Bottom spacer to protect against any dynamic overlays */}
+        {/* Bottom spacer to protect against dynamic overlays */}
         <div className="h-16 sm:h-12 w-full pointer-events-none" aria-hidden="true" />
       </main>
 
-      {/* Mobile Bottom Navigation Bar (Fixed) */}
+      {/* Mobile Bottom Navigation Bar (Customized per Role) */}
       <nav
         aria-label="Төмөнкү навигация"
         className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E5DFD5] shadow-lg py-1.5 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]"
       >
         <div className="max-w-md mx-auto flex items-center justify-around">
-          {/* Home */}
-          <button
-            id="nav-btn-home"
-            type="button"
-            onClick={() => setActiveTab("home")}
-            className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
-              activeTab === "home" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
-            }`}
-          >
-            <Home className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">
-              {language === "ky" ? "Башкы" : "Главная"}
-            </span>
-          </button>
+          {userRole === "buyer" ? (
+            /* Buyer Mobile Navigation */
+            <>
+              {/* Home */}
+              <button
+                id="nav-btn-home"
+                type="button"
+                onClick={() => setActiveTab("home")}
+                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
+                  activeTab === "home" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <Home className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Башкы" : "Главная"}
+                </span>
+              </button>
 
-          {/* Market */}
-          <button
-            id="nav-btn-market"
-            type="button"
-            onClick={() => setActiveTab("market")}
-            className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
-              activeTab === "market" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
-            }`}
-          >
-            <ShoppingBag className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">
-              {language === "ky" ? "Базар" : "Маркет"}
-            </span>
-          </button>
+              {/* Market */}
+              <button
+                id="nav-btn-market"
+                type="button"
+                onClick={() => setActiveTab("market")}
+                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
+                  activeTab === "market" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <ShoppingBag className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Базар" : "Маркет"}
+                </span>
+              </button>
 
-          {/* Digital Aksakal Button (Prominent Center) */}
-          <button
-            id="nav-btn-aksakal-center"
-            type="button"
-            onClick={() => handleOpenChat()}
-            className="flex flex-col items-center -mt-5 group"
-          >
-            <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#8B1E1E] to-[#B32626] text-white flex items-center justify-center shadow-lg border-2 border-white group-active:scale-95 transition-transform">
-              <Sparkles className="w-6 h-6 text-[#F59E0B]" />
-            </div>
-            <span className="text-[10px] font-bold text-[#8B1E1E] mt-0.5">
-              {language === "ky" ? "AI-Аксакал" : "AI-Аксакал"}
-            </span>
-          </button>
+              {/* Digital Aksakal Button (Prominent Center) */}
+              <button
+                id="nav-btn-aksakal-center"
+                type="button"
+                onClick={() => handleOpenChat()}
+                className="flex flex-col items-center -mt-5 group"
+              >
+                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#8B1E1E] to-[#B32626] text-white flex items-center justify-center shadow-lg border-2 border-white group-active:scale-95 transition-transform">
+                  <Sparkles className="w-6 h-6 text-[#F59E0B]" />
+                </div>
+                <span className="text-[10px] font-bold text-[#8B1E1E] mt-0.5">
+                  AI-Аксакал
+                </span>
+              </button>
 
-          {/* Orders */}
-          <button
-            id="nav-btn-orders"
-            type="button"
-            onClick={() => setActiveTab("orders")}
-            className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all relative ${
-              activeTab === "orders" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
-            }`}
-          >
-            <ClipboardList className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">
-              {language === "ky" ? "Буйрутмалар" : "Заказы"}
-            </span>
-            {orders.length > 0 && (
-              <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-[#8B1E1E]" />
-            )}
-          </button>
+              {/* Orders */}
+              <button
+                id="nav-btn-orders"
+                type="button"
+                onClick={() => setActiveTab("orders")}
+                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all relative ${
+                  activeTab === "orders" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <ClipboardList className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Буйрутмалар" : "Заказы"}
+                </span>
+                {orders.length > 0 && (
+                  <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-[#8B1E1E]" />
+                )}
+              </button>
 
-          {/* Seller / B2B */}
-          <button
-            id="nav-btn-seller"
-            type="button"
-            onClick={() => setActiveTab("seller")}
-            className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
-              activeTab === "seller" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
-            }`}
-          >
-            <Store className="w-5 h-5" />
-            <span className="text-[10px] font-semibold mt-0.5">
-              {language === "ky" ? "Фермер" : "Фермер"}
-            </span>
-          </button>
+              {/* Profile */}
+              <button
+                id="nav-btn-profile"
+                type="button"
+                onClick={() => setActiveTab("profile")}
+                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-all ${
+                  activeTab === "profile" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <User className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Кабинет" : "Профиль"}
+                </span>
+              </button>
+            </>
+          ) : (
+            /* Farmer Mobile Navigation */
+            <>
+              {/* Farmer Dashboard */}
+              <button
+                id="nav-btn-farmer-dash"
+                type="button"
+                onClick={() => setActiveTab("farmer_dashboard")}
+                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-all ${
+                  activeTab === "farmer_dashboard" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <LayoutDashboard className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Дашборд" : "Панель"}
+                </span>
+              </button>
+
+              {/* Farmer Lots */}
+              <button
+                id="nav-btn-farmer-lots"
+                type="button"
+                onClick={() => setActiveTab("farmer_livestock")}
+                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-all ${
+                  activeTab === "farmer_livestock" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <Layers className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Малдарым" : "Лоты"}
+                </span>
+              </button>
+
+              {/* Digital Aksakal Advisor for Farmers */}
+              <button
+                id="nav-btn-aksakal-center"
+                type="button"
+                onClick={() =>
+                  handleOpenChat(
+                    language === "ky"
+                      ? "Семиртүү рациону жана ветеринардык дарылоо нормалары боюнча кеңеш бериңизчи"
+                      : "Подскажите рационы откорма и ветеринарные нормы"
+                  )
+                }
+                className="flex flex-col items-center -mt-5 group"
+              >
+                <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#8B1E1E] to-[#B32626] text-white flex items-center justify-center shadow-lg border-2 border-white group-active:scale-95 transition-transform">
+                  <Sparkles className="w-6 h-6 text-[#F59E0B]" />
+                </div>
+                <span className="text-[10px] font-bold text-[#8B1E1E] mt-0.5">
+                  Зоотехник
+                </span>
+              </button>
+
+              {/* Farmer Sales & Escrow Orders */}
+              <button
+                id="nav-btn-farmer-sales"
+                type="button"
+                onClick={() => setActiveTab("farmer_orders")}
+                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-all relative ${
+                  activeTab === "farmer_orders" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <ClipboardList className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Сатуулар" : "Заказы"}
+                </span>
+                {orders.length > 0 && (
+                  <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-[#D97706]" />
+                )}
+              </button>
+
+              {/* Farm Profile */}
+              <button
+                id="nav-btn-farmer-profile"
+                type="button"
+                onClick={() => setActiveTab("profile")}
+                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-all ${
+                  activeTab === "profile" ? "text-[#8B1E1E]" : "text-[#888177] hover:text-[#1E1B18]"
+                }`}
+              >
+                <Store className="w-5 h-5" />
+                <span className="text-[10px] font-semibold mt-0.5">
+                  {language === "ky" ? "Чарба" : "Чарба"}
+                </span>
+              </button>
+            </>
+          )}
         </div>
       </nav>
 
       {/* MODALS */}
+      {/* 0. Registration & Role Onboarding Modal */}
+      <RegistrationModal
+        isOpen={isRegistrationOpen}
+        onClose={() => setIsRegistrationOpen(false)}
+        language={language}
+        onRegister={handleRegister}
+        initialRole={userRole}
+        isSwitching={!!userProfile}
+      />
+
       {/* 1. Digital Aksakal Chat Modal */}
       <AksakalChatModal
         isOpen={isChatOpen}

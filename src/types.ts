@@ -1,6 +1,19 @@
 export type Language = "ky" | "ru" | "en";
 export type UserRole = "buyer" | "seller";
 
+export interface UserProfile {
+  id: string;
+  name: string;
+  phone: string;
+  role: UserRole;
+  region: string;
+  farmName?: string;
+  specialization?: string;
+  preferredEvent?: string;
+  avatarUrl?: string;
+  registeredAt: string;
+}
+
 export interface VaccineRecord {
   name: string;
   date: string;
