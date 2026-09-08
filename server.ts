@@ -12,19 +12,23 @@ const PORT = 3000;
 app.use(express.json());
 
 // Initialize Google GenAI lazily
-let genAiClient: GoogleGenAI | null = null;
 function getGenAI(): GoogleGenAI | null {
-  if (!genAiClient && process.env.GEMINI_API_KEY) {
-    genAiClient = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
+  const rawKey =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.API_KEY ||
+    process.env.VITE_GEMINI_API_KEY;
+  const apiKey = rawKey ? rawKey.trim().replace(/^["']|["']$/g, "") : "";
+  if (!apiKey) return null;
+
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
       },
-    });
-  }
-  return genAiClient;
+    },
+  });
 }
 
 // In-memory mock database with realistic Kyrgyz livestock data
@@ -551,6 +555,53 @@ app.post("/api/calculate-event", (req, res) => {
   });
 });
 
+// Helper to format conversation history strictly adhering to Gemini multi-turn requirements:
+// 1. Must start with a user turn
+// 2. Must strictly alternate user -> model -> user -> model
+// 3. Must end with current user query
+function formatContentsPayload(conversationHistory: any[], currentMessage: string) {
+  const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+
+  if (Array.isArray(conversationHistory)) {
+    for (const msg of conversationHistory) {
+      const text = typeof msg?.text === "string" ? msg.text.trim() : "";
+      if (!text) continue;
+
+      const role: "user" | "model" = msg.sender === "user" ? "user" : "model";
+
+      // Gemini multi-turn must start with a user turn
+      if (contents.length === 0 && role === "model") {
+        continue;
+      }
+
+      // Gemini multi-turn must strictly alternate roles
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        contents[contents.length - 1].parts[0].text += "\n" + text;
+      } else {
+        contents.push({ role, parts: [{ text }] });
+      }
+    }
+  }
+
+  const trimmedCurrent = currentMessage.trim();
+  // Ensure the user message is the final turn
+  if (contents.length > 0 && contents[contents.length - 1].role === "user") {
+    // Avoid exact duplicate
+    if (contents[contents.length - 1].parts[0].text !== trimmedCurrent) {
+      contents[contents.length - 1].parts[0].text += "\n" + trimmedCurrent;
+    }
+  } else {
+    contents.push({ role: "user", parts: [{ text: trimmedCurrent }] });
+  }
+
+  // Double check that the first turn is user
+  while (contents.length > 0 && contents[0].role !== "user") {
+    contents.shift();
+  }
+
+  return contents.slice(-10);
+}
+
 // 5. Digital Aksakal AI Assistant Chatbot (Gemini 3.8 Flash with cultural grounding)
 app.post("/api/aksakal-chat", async (req, res) => {
   const { message, conversationHistory, language = "ky" } = req.body;
@@ -598,19 +649,7 @@ app.post("/api/aksakal-chat", async (req, res) => {
 
   if (ai) {
     try {
-      let contentsPayload: any[] = [];
-      if (Array.isArray(conversationHistory) && conversationHistory.length > 0) {
-        contentsPayload = conversationHistory.slice(-8).map((msg: any) => ({
-          role: msg.sender === "user" ? "user" : "model",
-          parts: [{ text: msg.text }],
-        }));
-      }
-      contentsPayload.push({
-        role: "user",
-        parts: [{ text: message }],
-      });
-
-      // Try recommended Flash model with fallback list to gracefully withstand transient 503 high-demand spikes
+      const contentsPayload = formatContentsPayload(conversationHistory, message);
       const candidateModels = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.1-flash-lite"];
       let replyText = "";
 
@@ -627,12 +666,25 @@ app.post("/api/aksakal-chat", async (req, res) => {
 
           const text = response.text || "";
           if (text.trim()) {
-            replyText = text;
+            replyText = text.trim();
             break;
           }
         } catch (modelErr: any) {
-          // If model has transient 503 spike or temporary unavailability, try next candidate model
-          console.info(`Gemini model ${model} temporarily unavailable, trying next model...`);
+          const errStr = modelErr?.message || String(modelErr);
+          console.warn(`[Gemini API] Candidate model ${model} failed:`, errStr);
+
+          // If authentication or permission error (e.g. 401, ACCESS_TOKEN_TYPE_UNSUPPORTED, API_KEY_INVALID),
+          // retrying with another model will only cause extra latency, so break immediately
+          if (
+            errStr.includes("401") ||
+            errStr.includes("UNAUTHENTICATED") ||
+            errStr.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
+            errStr.includes("API_KEY_INVALID") ||
+            errStr.includes("PERMISSION_DENIED")
+          ) {
+            console.error("[Gemini API Auth Error] API key authentication failed. Notice: Make sure Generative Language API is enabled in your Google Cloud Project or create key in Google AI Studio (aistudio.google.com).");
+            break;
+          }
         }
       }
 
@@ -643,8 +695,8 @@ app.post("/api/aksakal-chat", async (req, res) => {
           source: "gemini-ai",
         });
       }
-    } catch {
-      // Graceful fallback to expert knowledge engine
+    } catch (outerErr) {
+      console.warn("[Aksakal Chat Engine] Gemini processing error, gracefully falling back:", outerErr);
     }
   }
 
@@ -1019,6 +1071,66 @@ app.post("/api/aksakal-chat", async (req, res) => {
     reply,
     source: "cultural-knowledge-base",
   });
+});
+
+// AI Diagnostic Endpoint to verify Gemini key & API status
+app.get("/api/ai-status", async (req, res) => {
+  const rawKey =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.API_KEY ||
+    process.env.VITE_GEMINI_API_KEY;
+  const apiKey = rawKey ? rawKey.trim().replace(/^["']|["']$/g, "") : "";
+
+  if (!apiKey) {
+    return res.json({
+      configured: false,
+      status: "missing_key",
+      message: "GEMINI_API_KEY is not defined in environment variables.",
+      hint: "Create a free key at https://aistudio.google.com/app/apikey (select 'Create API key in new project') and set GEMINI_API_KEY.",
+    });
+  }
+
+  const ai = getGenAI();
+  if (!ai) {
+    return res.json({
+      configured: false,
+      status: "init_failed",
+      message: "Failed to initialize GoogleGenAI client with the provided key.",
+    });
+  }
+
+  try {
+    const testRes = await ai.models.generateContent({
+      model: "gemini-3.8-flash",
+      contents: "ping",
+    });
+
+    return res.json({
+      configured: true,
+      status: "active",
+      model: "gemini-3.8-flash",
+      keyPrefix: apiKey.substring(0, 7) + "...",
+      sampleOutput: testRes.text?.substring(0, 50),
+    });
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    const isAuth =
+      msg.includes("401") ||
+      msg.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
+      msg.includes("UNAUTHENTICATED");
+
+    return res.json({
+      configured: true,
+      status: "error",
+      errorType: isAuth ? "AUTHENTICATION_ERROR" : "API_ERROR",
+      keyPrefix: apiKey.substring(0, 7) + "...",
+      details: msg,
+      resolutionGuide: isAuth
+        ? "This key failed Google Generative Language API authentication. If you generated the key in Google Cloud Console, enable 'Generative Language API' in Google Cloud Console -> APIs & Services -> Library. Or create a fresh, ready-to-use key directly at https://aistudio.google.com/app/apikey ('Create API key in new project')."
+        : "Ensure billing/quota is active or retry shortly.",
+    });
+  }
 });
 
 // 6. Create Order / Safe Escrow Booking

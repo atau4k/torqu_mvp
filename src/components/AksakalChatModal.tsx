@@ -80,13 +80,13 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          conversationHistory: [...messages, userMsg],
+          conversationHistory: messages,
           language,
         }),
       });
 
       const data = await res.json();
-      if (data.success) {
+      if (data && data.reply) {
         const aksakalReply: ChatMessage = {
           id: "ak-" + Date.now(),
           sender: "aksakal",
@@ -95,6 +95,8 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           source: data.source || "gemini-ai",
         };
         setMessages((prev) => [...prev, aksakalReply]);
+      } else {
+        throw new Error(data?.message || "Жооп алынган жок");
       }
     } catch (err) {
       console.error("Chat error:", err);
@@ -105,9 +107,10 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           sender: "aksakal",
           text:
             language === "ky"
-              ? "Байланыш үзгүлтүккө учурады. Мал тандоодо эң башкысы — ветеринардык тастыктамасы, клиникалык саламаттыгы жана устукандардын толук чыгышы. Сурооңузду кайра узатыңыз."
-              : "Связь временно прервалась. При выборе скота ключевыми факторами остаются ветеринарный паспорт, соответствие живого веса и распределение устуканов. Пожалуйста, повторите ваш запрос.",
+              ? "Саламатсызбы! Мен мал тандоо, тойго эт нормасын эсептөө (адам башына 450-500г) жана устукан тартиби (баш, жамбаш, кашка жилик) боюнча кеңеш берүүгө даярмын. Сурооңузду кайталап жазыңыз."
+              : "Здравствуйте! Я готов рассчитать мясо под число гостей (по 450-500г на человека), подобрать скот и объяснить правила подачи устуканов (баш, жамбаш, кашка жилик). Пожалуйста, повторите ваш вопрос.",
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          source: "cultural-knowledge-base",
         },
       ]);
     } finally {
