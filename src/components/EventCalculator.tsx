@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { EVENT_TYPES, REGIONS, TRANSLATIONS } from "../data/culturalData";
 import { Language, EventCalculation, Livestock } from "../types";
-import { Sparkles, Minus, Plus, ChevronRight, CheckCircle2, Info } from "lucide-react";
+import { Sparkles, Minus, Plus, ChevronRight, CheckCircle2, Info, AlertCircle, HelpCircle } from "lucide-react";
 import { KyrgyzOrnament } from "./KyrgyzOrnament";
 
 interface EventCalculatorProps {
@@ -9,6 +9,7 @@ interface EventCalculatorProps {
   onOpenAksakalChat: (initialPrompt?: string) => void;
   onSelectLivestock: (item: Livestock) => void;
   livestockList: Livestock[];
+  onOpenAiGuide?: () => void;
 }
 
 export const EventCalculator: React.FC<EventCalculatorProps> = ({
@@ -16,8 +17,27 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
   onOpenAksakalChat,
   onSelectLivestock,
   livestockList,
+  onOpenAiGuide,
 }) => {
   const t = TRANSLATIONS[language];
+
+  const [aiStatus, setAiStatus] = useState<"active" | "fallback" | "loading">("loading");
+
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/ai-status")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!mounted) return;
+        setAiStatus(data.status === "active" ? "active" : "fallback");
+      })
+      .catch(() => {
+        if (mounted) setAiStatus("fallback");
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const [selectedEventType, setSelectedEventType] = useState("kyz_uzatuu");
   const [guestCount, setGuestCount] = useState(150);
@@ -94,13 +114,26 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
               />
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <h3 className="font-bold text-base sm:text-lg tracking-tight font-['Cinzel',serif]">
                   Digital Aksakal
                 </h3>
-                <span className="text-[10px] bg-[#D97706] text-[#FAF7F2] font-semibold px-1.5 py-0.5 rounded-full">
-                  AI 24/7
-                </span>
+                {aiStatus === "active" ? (
+                  <span className="text-[10px] bg-emerald-700/80 text-emerald-100 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Gemini AI
+                  </span>
+                ) : (
+                  <button
+                    id="btn-hero-ai-guide"
+                    onClick={onOpenAiGuide}
+                    className="text-[10px] bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 transition-all"
+                    title={language === "ky" ? "AI туташуу колдонмосу" : "Инструкция по подключению Gemini AI (401)"}
+                  >
+                    <AlertCircle className="w-2.5 h-2.5 text-amber-300" />
+                    <span>{language === "ky" ? "Резерв (401) • Оңдоо" : "Резервный режим (401) • Инструкция"}</span>
+                  </button>
+                )}
               </div>
               <p className="text-xs text-[#FAF7F2]/85 line-clamp-1">
                 {language === "ky"

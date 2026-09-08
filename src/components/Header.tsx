@@ -1,8 +1,8 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { KyrgyzOrnament } from "./KyrgyzOrnament";
 import { Language, UserRole, UserProfile } from "../types";
 import { TRANSLATIONS } from "../data/culturalData";
-import { ShieldCheck, User, Store, ShoppingBag, RefreshCw } from "lucide-react";
+import { ShieldCheck, User, Store, ShoppingBag, RefreshCw, Sparkles, AlertCircle } from "lucide-react";
 
 interface HeaderProps {
   language: Language;
@@ -11,6 +11,7 @@ interface HeaderProps {
   userRole?: UserRole;
   onRoleChange?: (role: UserRole) => void;
   onOpenVetModal: () => void;
+  onOpenAiGuide?: () => void;
   activeTab?: string;
   setActiveTab?: (tab: any) => void;
   phoneFrameMode?: boolean;
@@ -27,6 +28,7 @@ export const Header: React.FC<HeaderProps> = ({
   userRole = "buyer",
   onRoleChange,
   onOpenVetModal,
+  onOpenAiGuide,
   activeTab,
   setActiveTab,
   userProfile,
@@ -35,6 +37,28 @@ export const Header: React.FC<HeaderProps> = ({
   const t = TRANSLATIONS[language] || TRANSLATIONS.ky;
   const isKy = language === "ky";
   const isFarmer = userRole === "seller";
+
+  const [aiStatus, setAiStatus] = useState<"active" | "fallback" | "loading">("loading");
+
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/ai-status")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!mounted) return;
+        if (data.status === "active") {
+          setAiStatus("active");
+        } else {
+          setAiStatus("fallback");
+        }
+      })
+      .catch(() => {
+        if (mounted) setAiStatus("fallback");
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleLangChange = (newLang: Language) => {
     if (onLanguageChange) onLanguageChange(newLang);
@@ -86,6 +110,43 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Center/Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          {/* AI Connection / Guide Button */}
+          {onOpenAiGuide && (
+            <button
+              id="btn-header-ai-guide"
+              onClick={onOpenAiGuide}
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs rounded-lg border transition-all ${
+                aiStatus === "active"
+                  ? "bg-emerald-950/70 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900/80"
+                  : "bg-amber-500/20 border-amber-400/50 text-amber-200 hover:bg-amber-500/30"
+              }`}
+              title={
+                aiStatus === "active"
+                  ? isKy
+                    ? "Gemini AI жигердүү • Колдонмону көрүү"
+                    : "Gemini AI активен • Инструкция"
+                  : isKy
+                  ? "Gemini AI туташуу эрежеси • 401 оңдоо"
+                  : "Подключение Gemini AI • Инструкция по 401"
+              }
+            >
+              {aiStatus === "active" ? (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <Sparkles className="w-3 h-3 text-emerald-300" />
+                  <span className="hidden sm:inline font-medium">Gemini AI</span>
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="w-3 h-3 text-amber-300 shrink-0" />
+                  <span className="font-semibold text-amber-100">
+                    AI: {isKy ? "Колдонмо" : "Настроить"}
+                  </span>
+                </>
+              )}
+            </button>
+          )}
+
           {/* Quick Vet Verify Button (Buyer oriented, but available) */}
           <button
             id="btn-quick-vet-check"

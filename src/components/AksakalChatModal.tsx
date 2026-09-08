@@ -21,6 +21,7 @@ interface AksakalChatModalProps {
   onClose: () => void;
   language: Language;
   initialPrompt?: string;
+  onOpenAiGuide?: () => void;
 }
 
 interface AiStatusData {
@@ -39,6 +40,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
   onClose,
   language,
   initialPrompt,
+  onOpenAiGuide,
 }) => {
   const t = TRANSLATIONS[language];
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -222,7 +224,20 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            {onOpenAiGuide && (
+              <button
+                id="btn-chat-open-guide"
+                onClick={onOpenAiGuide}
+                className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[#FAF7F2] text-[11px] font-medium transition-all flex items-center gap-1 border border-white/20"
+                title={language === "ky" ? "AI туташтыруу колдонмосу" : "Инструкция по подключению AI"}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span className="hidden sm:inline">
+                  {language === "ky" ? "Колдонмо" : "Инструкция AI"}
+                </span>
+              </button>
+            )}
             <button
               id="btn-reset-chat"
               onClick={() =>
@@ -290,6 +305,17 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
+                {onOpenAiGuide && aiStatus.status !== "active" && (
+                  <button
+                    id="btn-banner-open-guide"
+                    onClick={onOpenAiGuide}
+                    className="px-2 py-0.5 rounded bg-[#8B1E1E] hover:bg-[#731717] text-white text-[10px] font-bold transition-all shadow-xs flex items-center gap-1"
+                  >
+                    <Sparkles className="w-2.5 h-2.5 text-amber-300" />
+                    <span>{language === "ky" ? "Нускама / Оңдоо" : "Инструкция / Ошибка 401"}</span>
+                  </button>
+                )}
+
                 <button
                   id="btn-ai-status-toggle"
                   onClick={() => setShowStatusDetails(!showStatusDetails)}
@@ -376,6 +402,23 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                             : "Вставьте ключ в Settings > Secrets (в AI Studio) или в Environment Variables проекта Vercel для переменной GEMINI_API_KEY."}
                         </li>
                       </ol>
+
+                      {onOpenAiGuide && (
+                        <div className="pt-1">
+                          <button
+                            id="btn-open-full-guide-from-banner"
+                            onClick={onOpenAiGuide}
+                            className="w-full py-1.5 px-3 rounded-lg bg-[#8B1E1E] text-white font-bold text-xs hover:bg-[#731717] transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                            <span>
+                              {language === "ky"
+                                ? "Толук интерактивдүү колдонмону ачуу"
+                                : "Открыть подробную пошаговую инструкцию"}
+                            </span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
