@@ -137,70 +137,118 @@ export const AiSetupGuideModal: React.FC<AiSetupGuideModalProps> = ({
           </div>
 
           {/* Step 1 */}
-          <div className="bg-white rounded-xl p-4 border border-stone-200 shadow-sm space-y-2.5">
+          <div className="bg-white rounded-xl p-4 border border-stone-200 shadow-sm space-y-3">
             <div className="flex items-center gap-2 font-bold text-stone-900 text-sm border-b border-stone-100 pb-2">
               <span className="w-6 h-6 rounded-full bg-[#8B1E1E] text-white flex items-center justify-center text-xs font-bold shrink-0">
                 1
               </span>
               <span>
                 {isKy
-                  ? "Google AI Studio'дон жаңы ачкыч алуу"
-                  : "Получите рабочий ключ в Google AI Studio"}
+                  ? "Generative Language API'ны күйгүзүү же ачкыч алуу"
+                  : "Включение Generative Language API или создание ключа"}
               </span>
             </div>
 
-            <p className="text-xs text-stone-600 leading-relaxed">
-              {isKy
-                ? "Эски же чектелген долбоордун ордуна жаңы долбоордо ачкыч түзүү зарыл:"
-                : "Чтобы избежать ошибки 401, ключ важно создать с автоматической активацией Generative Language API:"}
-            </p>
-
-            <ol className="list-decimal list-inside text-xs text-stone-700 space-y-1.5 pl-1">
-              <li>
-                {isKy ? "Сайтка өтүңүз: " : "Перейдите на страницу ключей: "}
+            {/* Sub-option A: Enable API directly in Cloud Console (solves current 401 without new project) */}
+            <div className="p-3 bg-emerald-50/70 rounded-lg border border-emerald-200 text-xs space-y-2">
+              <div className="font-bold text-emerald-950 flex items-center gap-1.5">
+                <span className="bg-emerald-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px]">✓</span>
+                <span>
+                  {isKy
+                    ? "Эң оңой жол (эгер 'in new project' жок болсо): API'ны күйгүзүү"
+                    : "Самый быстрый способ (если нет пункта «in new project»):"}
+                </span>
+              </div>
+              <p className="text-emerald-900 leading-relaxed">
+                {isKy
+                  ? "Ката 401 учурдагы долбоордо 'Generative Language API' өчүк болгондуктан чыгат. Төмөнкү шилтеме аркылуу кирип, бир баскыч менен күйгүзсөңүз, азыркы ачкычыңыз дароо иштеп баштайт:"
+                  : "Ошибка 401 возникает из-за того, что в выбранном Google Cloud проекте выключен сервис 'Generative Language API'. Достаточно включить его по прямой ссылке, и ваш текущий ключ сразу заработает:"}
+              </p>
+              <div className="pt-1">
                 <a
-                  href="https://aistudio.google.com/app/apikey"
+                  href="https://console.cloud.google.com/apis/library/generativelanguage.googleapis.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-[#8B1E1E] underline inline-flex items-center gap-1 hover:text-[#A02828]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition-colors shadow-xs"
                 >
-                  aistudio.google.com/app/apikey
-                  <ExternalLink className="w-3 h-3" />
+                  <span>
+                    {isKy
+                      ? "1. Generative Language API баракчасын ачуу"
+                      : "1. Открыть Generative Language API в Google Cloud"}
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
-              </li>
-              <li>
-                {isKy ? (
-                  <>
-                    Көк түстөгү <b>«Create API key»</b> баскычын басыңыз.
-                  </>
-                ) : (
-                  <>
-                    Нажмите синюю кнопку <b>«Create API key»</b>.
-                  </>
-                )}
-              </li>
-              <li>
-                {isKy ? (
-                  <>
-                    <b>МААНИЛҮҮ:</b> Ачылган терезеден <b>«Create API key in new project»</b> (жаңы
-                    долбоордо) тандаңыз. Мында бардык уруксаттар автоматтык түрдө күйөт.
-                  </>
-                ) : (
-                  <>
-                    <b>ВАЖНО:</b> В появившемся списке выберите{" "}
-                    <span className="font-semibold text-[#8B1E1E]">
-                      «Create API key in new project»
-                    </span>{" "}
-                    (в новом проекте). Google автоматически включит все необходимые доступы.
-                  </>
-                )}
-              </li>
-              <li>
+              </div>
+              <p className="text-[11px] text-emerald-800">
                 {isKy
-                  ? "Пайда болгон ачкычты көчүрүп алыңыз (Copy)."
-                  : "Скопируйте сгенерированный ключ (кнопка Copy)."}
-              </li>
-            </ol>
+                  ? "2. Ачылган баракчада жогору жактагы долбооруңузду тандап, көк «ENABLE» (Күйгүзүү) баскычын басыңыз."
+                  : "2. На открывшейся странице проверьте проект сверху и нажмите синюю кнопку «ENABLE» (Включить)."}
+              </p>
+            </div>
+
+            {/* Sub-option B: If creating key via AI Studio */}
+            <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 text-xs space-y-2">
+              <div className="font-bold text-stone-900">
+                {isKy
+                  ? "Эгер Google AI Studio аркылуу жаңы ачкыч алсаңыз:"
+                  : "Если создаете ключ через Google AI Studio:"}
+              </div>
+              <ol className="list-decimal list-inside text-stone-700 space-y-1.5 pl-0.5">
+                <li>
+                  {isKy ? "Өтүңүз: " : "Перейдите на страницу: "}
+                  <a
+                    href="https://aistudio.google.com/app/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#8B1E1E] underline inline-flex items-center gap-1 hover:text-[#A02828]"
+                  >
+                    aistudio.google.com/app/apikey
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </li>
+                <li>
+                  {isKy ? (
+                    <>Көк түстөгү <b>«Create API key»</b> баскычын басыңыз.</>
+                  ) : (
+                    <>Нажмите <b>«Create API key»</b>.</>
+                  )}
+                </li>
+                <li>
+                  {isKy ? (
+                    <>
+                      Тизмеден долбоорду тандаңыз. Эгер жаңы долбоор керек болсо, адегенде{" "}
+                      <a
+                        href="https://console.cloud.google.com/projectcreate"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#8B1E1E] underline"
+                      >
+                        Cloud Console'до долбоор түзүңүз
+                      </a>
+                      , андан кийин аны бул жерден тандаңыз.
+                    </>
+                  ) : (
+                    <>
+                      В окне выберите любой доступный проект. Если проектов нет или они заблокированы,{" "}
+                      <a
+                        href="https://console.cloud.google.com/projectcreate"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#8B1E1E] underline font-medium"
+                      >
+                        создайте новый проект в Google Cloud
+                      </a>{" "}
+                      (введите имя, например «Gemini-Project»), а затем выберите его в AI Studio.
+                    </>
+                  )}
+                </li>
+                <li>
+                  {isKy
+                    ? "Пайда болгон ачкычты көчүрүп алыңыз."
+                    : "Скопируйте сгенерированный ключ."}
+                </li>
+              </ol>
+            </div>
           </div>
 
           {/* Step 2 */}
