@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
+import Markdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import { ChatMessage, Language } from "../types";
 import { SAMPLE_QUESTIONS, TRANSLATIONS } from "../data/culturalData";
 import {
@@ -7,8 +9,8 @@ import {
   Volume2,
   X,
   RotateCcw,
-  Bot,
 } from "lucide-react";
+import { KalpakAvatar } from "./KalpakAvatar";
 
 interface AksakalChatModalProps {
   isOpen: boolean;
@@ -147,14 +149,11 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
         <div className="bg-[#8B1E1E] text-[#FAF7F2] p-3.5 sm:p-4 flex items-center justify-between border-b border-[#731717] shadow-sm">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="w-11 h-11 rounded-full bg-[#FAF7F2] p-0.5 border-2 border-[#D97706] shadow-sm overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=240&q=80"
-                  alt="Aksakal Avatar"
-                  className="w-full h-full object-cover rounded-full"
-                />
-              </div>
-              <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-[#8B1E1E] rounded-full" />
+              <KalpakAvatar
+                className="w-11 h-11 border-2 border-[#D97706] shadow-sm flex-shrink-0"
+                showStatusDot
+                statusDotColor="bg-emerald-500"
+              />
             </div>
 
             <div>
@@ -221,8 +220,8 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
               >
                 {msg.sender === "aksakal" && (
                   <div className="flex items-center justify-between gap-2 mb-1 pb-1 border-b border-[#F0EAE1]">
-                    <span className="text-[10px] font-bold text-[#8B1E1E] flex items-center gap-1 font-['Cinzel',serif]">
-                      <Bot className="w-3 h-3 text-[#D97706]" />
+                    <span className="text-[10px] font-bold text-[#8B1E1E] flex items-center gap-1.5 font-['Cinzel',serif]">
+                      <KalpakAvatar className="w-4 h-4 border-none shadow-none" />
                       {language === "ky" ? "Аксакал кеңеши" : "Консультация эксперта"}
                     </span>
                     <button
@@ -235,7 +234,43 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                   </div>
                 )}
 
-                <div className="whitespace-pre-line">{msg.text}</div>
+                {msg.sender === "user" ? (
+                  <div className="whitespace-pre-wrap">{msg.text}</div>
+                ) : (
+                  <div className="text-xs sm:text-sm leading-relaxed aksakal-markdown text-[#1E1B18]">
+                    <Markdown
+                      remarkPlugins={[remarkBreaks]}
+                      components={{
+                        p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
+                        strong: ({ children }) => (
+                          <strong className="font-bold text-[#1E1B18] tracking-tight">{children}</strong>
+                        ),
+                        em: ({ children }) => <em className="italic">{children}</em>,
+                        ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
+                        ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
+                        li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+                        h1: ({ children }) => (
+                          <h1 className="text-base font-bold text-[#8B1E1E] mt-2 mb-1 border-b border-[#F0EAE1] pb-1">
+                            {children}
+                          </h1>
+                        ),
+                        h2: ({ children }) => (
+                          <h2 className="text-sm font-bold text-[#8B1E1E] mt-2 mb-1">{children}</h2>
+                        ),
+                        h3: ({ children }) => (
+                          <h3 className="text-xs sm:text-sm font-bold text-[#8B1E1E] mt-1.5 mb-0.5">{children}</h3>
+                        ),
+                        code: ({ children }) => (
+                          <code className="bg-[#F0EAE1] text-[#7D1B1B] px-1 py-0.5 rounded text-[11px] font-mono">
+                            {children}
+                          </code>
+                        ),
+                      }}
+                    >
+                      {msg.text}
+                    </Markdown>
+                  </div>
+                )}
 
                 {/* Timestamp and Status Dot */}
                 <div

@@ -3,6 +3,7 @@ import { EVENT_TYPES, REGIONS, TRANSLATIONS } from "../data/culturalData";
 import { Language, EventCalculation, Livestock } from "../types";
 import { Sparkles, Minus, Plus, ChevronRight, CheckCircle2, Info, AlertCircle, HelpCircle } from "lucide-react";
 import { KyrgyzOrnament } from "./KyrgyzOrnament";
+import { KalpakAvatar } from "./KalpakAvatar";
 
 interface EventCalculatorProps {
   language: Language;
@@ -86,13 +87,7 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-[#FAF7F2] p-0.5 shadow-md flex-shrink-0 border-2 border-[#D97706] overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=240&q=80"
-                alt="Aksakal"
-                className="w-full h-full object-cover rounded-full"
-              />
-            </div>
+            <KalpakAvatar className="w-12 h-12 flex-shrink-0 border-2 border-[#D97706] shadow-md" />
             <div>
               <h3 className="font-bold text-base sm:text-lg tracking-tight font-['Cinzel',serif]">
                 Digital Aksakal
