@@ -859,6 +859,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
       const contentsPayload = formatContentsPayload(conversationHistory, message);
       const candidateModels = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.1-flash-lite"];
       let replyText = "";
+      let usedGeminiModel = "gemini-3.8-flash";
 
       for (const model of candidateModels) {
         try {
@@ -874,6 +875,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
           const text = response.text || "";
           if (text.trim()) {
             replyText = text.trim();
+            usedGeminiModel = model;
             break;
           }
         } catch (modelErr: any) {
@@ -902,6 +904,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
           success: true,
           reply: replyText,
           source: "gemini-ai",
+          model: usedGeminiModel,
           activeProvider: "gemini",
         });
       }
@@ -1413,6 +1416,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     success: true,
     reply,
     source: "cultural-knowledge-base",
+    model: "expert-knowledge-base",
     geminiError: geminiLastError
       ? (geminiErrorType === "AUTHENTICATION_ERROR"
           ? "Gemini API: 401 UNAUTHENTICATED (Google AI ачкычы текшерилген жок / Ключ не авторизован)"

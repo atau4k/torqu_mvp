@@ -11,7 +11,6 @@ interface HeaderProps {
   userRole?: UserRole;
   onRoleChange?: (role: UserRole) => void;
   onOpenVetModal: () => void;
-  onOpenAiGuide?: () => void;
   activeTab?: string;
   setActiveTab?: (tab: any) => void;
   phoneFrameMode?: boolean;
@@ -28,7 +27,6 @@ export const Header: React.FC<HeaderProps> = ({
   userRole = "buyer",
   onRoleChange,
   onOpenVetModal,
-  onOpenAiGuide,
   activeTab,
   setActiveTab,
   userProfile,
@@ -39,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   const isFarmer = userRole === "seller";
 
   const [aiStatus, setAiStatus] = useState<"active" | "fallback" | "loading">("loading");
+  const [aiProviderName, setAiProviderName] = useState<string>("AI");
 
   useEffect(() => {
     let mounted = true;
@@ -48,17 +47,25 @@ export const Header: React.FC<HeaderProps> = ({
         if (!mounted) return;
         if (data.status === "active") {
           setAiStatus("active");
+          if (data.activeProvider === "groq") setAiProviderName("Groq Llama 3.3");
+          else if (data.activeProvider === "gemini") setAiProviderName("Gemini 3.8 Flash");
+          else if (data.activeProvider === "openrouter") setAiProviderName("Llama 3.3");
+          else setAiProviderName("AI Онлайн");
         } else {
           setAiStatus("fallback");
+          setAiProviderName(isKy ? "Локалдык база" : "Локальная база");
         }
       })
       .catch(() => {
-        if (mounted) setAiStatus("fallback");
+        if (mounted) {
+          setAiStatus("fallback");
+          setAiProviderName(isKy ? "Локалдык база" : "Локальная база");
+        }
       });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [isKy]);
 
   const handleLangChange = (newLang: Language) => {
     if (onLanguageChange) onLanguageChange(newLang);
@@ -110,42 +117,22 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Center/Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-          {/* AI Connection / Guide Button */}
-          {onOpenAiGuide && (
-            <button
-              id="btn-header-ai-guide"
-              onClick={onOpenAiGuide}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs rounded-lg border transition-all ${
-                aiStatus === "active"
-                  ? "bg-emerald-950/70 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900/80"
-                  : "bg-amber-500/20 border-amber-400/50 text-amber-200 hover:bg-amber-500/30"
+          {/* AI Model Indicator Badge */}
+          <div
+            id="header-ai-indicator"
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs rounded-full bg-[#FAF7F2]/15 text-[#FAF7F2] border border-[#FAF7F2]/25 font-medium select-none"
+            title={aiStatus === "active" ? (isKy ? "Нейротармак иштеп жатат" : "Нейросеть активна") : (isKy ? "Жергиликтүү билим базасы" : "Локальная база знаний")}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                aiStatus === "active" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
               }`}
-              title={
-                aiStatus === "active"
-                  ? isKy
-                    ? "Gemini AI жигердүү • Колдонмону көрүү"
-                    : "Gemini AI активен • Инструкция"
-                  : isKy
-                  ? "Gemini AI туташуу эрежеси • 401 оңдоо"
-                  : "Подключение Gemini AI • Инструкция по 401"
-              }
-            >
-              {aiStatus === "active" ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <Sparkles className="w-3 h-3 text-emerald-300" />
-                  <span className="hidden sm:inline font-medium">Gemini AI</span>
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="w-3 h-3 text-amber-300 shrink-0" />
-                  <span className="font-semibold text-amber-100">
-                    AI: {isKy ? "Колдонмо" : "Настроить"}
-                  </span>
-                </>
-              )}
-            </button>
-          )}
+            />
+            <Sparkles className="w-3 h-3 text-[#F59E0B]" />
+            <span className="hidden sm:inline font-medium text-stone-100">
+              {aiProviderName}
+            </span>
+          </div>
 
           {/* Quick Vet Verify Button (Buyer oriented, but available) */}
           <button

@@ -115,7 +115,9 @@ export interface ChatMessage {
   sender: "user" | "aksakal";
   text: string;
   timestamp: string;
-  source?: "gemini-ai" | "cultural-knowledge-base";
+  source?: string;
+  model?: string;
+  provider?: string;
   geminiError?: string;
 }
 

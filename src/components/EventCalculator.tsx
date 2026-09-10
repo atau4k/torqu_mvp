@@ -9,7 +9,6 @@ interface EventCalculatorProps {
   onOpenAksakalChat: (initialPrompt?: string) => void;
   onSelectLivestock: (item: Livestock) => void;
   livestockList: Livestock[];
-  onOpenAiGuide?: () => void;
 }
 
 export const EventCalculator: React.FC<EventCalculatorProps> = ({
@@ -17,11 +16,11 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
   onOpenAksakalChat,
   onSelectLivestock,
   livestockList,
-  onOpenAiGuide,
 }) => {
   const t = TRANSLATIONS[language];
 
   const [aiStatus, setAiStatus] = useState<"active" | "fallback" | "loading">("loading");
+  const [aiModelLabel, setAiModelLabel] = useState<string>("AI Онлайн");
 
   useEffect(() => {
     let mounted = true;
@@ -29,7 +28,15 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
       .then((r) => r.json())
       .then((data) => {
         if (!mounted) return;
-        setAiStatus(data.status === "active" ? "active" : "fallback");
+        if (data.status === "active") {
+          setAiStatus("active");
+          if (data.activeProvider === "groq") setAiModelLabel("Groq Llama 3.3");
+          else if (data.activeProvider === "gemini") setAiModelLabel("Gemini 3.8 Flash");
+          else if (data.activeProvider === "openrouter") setAiModelLabel("Llama 3.3");
+          else setAiModelLabel("AI Онлайн");
+        } else {
+          setAiStatus("fallback");
+        }
       })
       .catch(() => {
         if (mounted) setAiStatus("fallback");
@@ -121,18 +128,12 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
                 {aiStatus === "active" ? (
                   <span className="text-[10px] bg-emerald-700/80 text-emerald-100 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Gemini AI
+                    {aiModelLabel}
                   </span>
                 ) : (
-                  <button
-                    id="btn-hero-ai-guide"
-                    onClick={onOpenAiGuide}
-                    className="text-[10px] bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 transition-all"
-                    title={language === "ky" ? "AI туташуу колдонмосу" : "Инструкция по подключению Gemini AI (401)"}
-                  >
-                    <AlertCircle className="w-2.5 h-2.5 text-amber-300" />
-                    <span>{language === "ky" ? "Резерв (401) • Оңдоо" : "Резервный режим (401) • Инструкция"}</span>
-                  </button>
+                  <span className="text-[10px] bg-amber-900/60 text-amber-200 border border-amber-500/30 font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
+                    {language === "ky" ? "Жергиликтүү база" : "Локальная база"}
+                  </span>
                 )}
               </div>
               <p className="text-xs text-[#FAF7F2]/85 line-clamp-1">

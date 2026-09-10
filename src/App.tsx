@@ -13,7 +13,6 @@ import { RegistrationModal } from "./components/RegistrationModal";
 import { ProfileView } from "./components/ProfileView";
 import { FarmerOrdersView } from "./components/FarmerOrdersView";
 import { FarmerLivestockManager } from "./components/FarmerLivestockManager";
-import { AiSetupGuideModal } from "./components/AiSetupGuideModal";
 import { Livestock, Language, OrderItem, UserProfile, UserRole } from "./types";
 import { TRANSLATIONS } from "./data/culturalData";
 import {
@@ -347,7 +346,6 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [checkoutLivestock, setCheckoutLivestock] = useState<Livestock | null>(null);
   const [isAddLivestockOpen, setIsAddLivestockOpen] = useState(false);
-  const [isAiGuideOpen, setIsAiGuideOpen] = useState(false);
 
   // Load livestock from server on mount
   useEffect(() => {
@@ -412,7 +410,6 @@ export default function App() {
         userProfile={userProfile}
         onOpenRegistration={() => setIsRegistrationOpen(true)}
         onOpenVetModal={() => handleOpenVetModal()}
-        onOpenAiGuide={() => setIsAiGuideOpen(true)}
       />
 
       {/* Main Content Area - Distinct interfaces for Farmer and Buyer */}
@@ -427,7 +424,6 @@ export default function App() {
                 onOpenAksakalChat={(prompt) => handleOpenChat(prompt)}
                 onSelectLivestock={(item) => setSelectedLivestock(item)}
                 livestockList={livestockList}
-                onOpenAiGuide={() => setIsAiGuideOpen(true)}
               />
             )}
 
@@ -732,7 +728,6 @@ export default function App() {
         onClose={() => setIsChatOpen(false)}
         language={language}
         initialPrompt={chatInitialPrompt}
-        onOpenAiGuide={() => setIsAiGuideOpen(true)}
       />
 
       {/* 2. Livestock Detail Modal */}
@@ -773,13 +768,6 @@ export default function App() {
         onClose={() => setIsAddLivestockOpen(false)}
         language={language}
         onLivestockAdded={handleLivestockAdded}
-      />
-
-      {/* 6. AI Connection and Troubleshooting Guide Modal */}
-      <AiSetupGuideModal
-        isOpen={isAiGuideOpen}
-        onClose={() => setIsAiGuideOpen(false)}
-        language={language}
       />
     </div>
   );
