@@ -19,33 +19,6 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
 }) => {
   const t = TRANSLATIONS[language];
 
-  const [aiStatus, setAiStatus] = useState<"active" | "fallback" | "loading">("loading");
-  const [aiModelLabel, setAiModelLabel] = useState<string>("AI Онлайн");
-
-  useEffect(() => {
-    let mounted = true;
-    fetch("/api/ai-status")
-      .then((r) => r.json())
-      .then((data) => {
-        if (!mounted) return;
-        if (data.status === "active") {
-          setAiStatus("active");
-          if (data.activeProvider === "groq") setAiModelLabel("Groq Llama 3.3");
-          else if (data.activeProvider === "gemini") setAiModelLabel("Gemini 3.8 Flash");
-          else if (data.activeProvider === "openrouter") setAiModelLabel("Llama 3.3");
-          else setAiModelLabel("AI Онлайн");
-        } else {
-          setAiStatus("fallback");
-        }
-      })
-      .catch(() => {
-        if (mounted) setAiStatus("fallback");
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
   const [selectedEventType, setSelectedEventType] = useState("kyz_uzatuu");
   const [guestCount, setGuestCount] = useState(150);
   const [budget, setBudget] = useState(150000);
@@ -121,21 +94,9 @@ export const EventCalculator: React.FC<EventCalculatorProps> = ({
               />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="font-bold text-base sm:text-lg tracking-tight font-['Cinzel',serif]">
-                  Digital Aksakal
-                </h3>
-                {aiStatus === "active" ? (
-                  <span className="text-[10px] bg-emerald-700/80 text-emerald-100 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    {aiModelLabel}
-                  </span>
-                ) : (
-                  <span className="text-[10px] bg-amber-900/60 text-amber-200 border border-amber-500/30 font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
-                    {language === "ky" ? "Жергиликтүү база" : "Локальная база"}
-                  </span>
-                )}
-              </div>
+              <h3 className="font-bold text-base sm:text-lg tracking-tight font-['Cinzel',serif]">
+                Digital Aksakal
+              </h3>
               <p className="text-xs text-[#FAF7F2]/85 line-clamp-1">
                 {language === "ky"
                   ? "Той-аштарга мал жана устукан эсеби боюнча акылман кеңеш"

@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { KyrgyzOrnament } from "./KyrgyzOrnament";
 import { Language, UserRole, UserProfile } from "../types";
 import { TRANSLATIONS } from "../data/culturalData";
-import { ShieldCheck, User, Store, ShoppingBag, RefreshCw, Sparkles, AlertCircle } from "lucide-react";
+import { ShieldCheck, Store, ShoppingBag, RefreshCw } from "lucide-react";
 
 interface HeaderProps {
   language: Language;
@@ -35,37 +35,6 @@ export const Header: React.FC<HeaderProps> = ({
   const t = TRANSLATIONS[language] || TRANSLATIONS.ky;
   const isKy = language === "ky";
   const isFarmer = userRole === "seller";
-
-  const [aiStatus, setAiStatus] = useState<"active" | "fallback" | "loading">("loading");
-  const [aiProviderName, setAiProviderName] = useState<string>("AI");
-
-  useEffect(() => {
-    let mounted = true;
-    fetch("/api/ai-status")
-      .then((r) => r.json())
-      .then((data) => {
-        if (!mounted) return;
-        if (data.status === "active") {
-          setAiStatus("active");
-          if (data.activeProvider === "groq") setAiProviderName("Groq Llama 3.3");
-          else if (data.activeProvider === "gemini") setAiProviderName("Gemini 3.8 Flash");
-          else if (data.activeProvider === "openrouter") setAiProviderName("Llama 3.3");
-          else setAiProviderName("AI Онлайн");
-        } else {
-          setAiStatus("fallback");
-          setAiProviderName(isKy ? "Локалдык база" : "Локальная база");
-        }
-      })
-      .catch(() => {
-        if (mounted) {
-          setAiStatus("fallback");
-          setAiProviderName(isKy ? "Локалдык база" : "Локальная база");
-        }
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [isKy]);
 
   const handleLangChange = (newLang: Language) => {
     if (onLanguageChange) onLanguageChange(newLang);
@@ -117,23 +86,6 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Center/Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-          {/* AI Model Indicator Badge */}
-          <div
-            id="header-ai-indicator"
-            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs rounded-full bg-[#FAF7F2]/15 text-[#FAF7F2] border border-[#FAF7F2]/25 font-medium select-none"
-            title={aiStatus === "active" ? (isKy ? "Нейротармак иштеп жатат" : "Нейросеть активна") : (isKy ? "Жергиликтүү билим базасы" : "Локальная база знаний")}
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                aiStatus === "active" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-              }`}
-            />
-            <Sparkles className="w-3 h-3 text-[#F59E0B]" />
-            <span className="hidden sm:inline font-medium text-stone-100">
-              {aiProviderName}
-            </span>
-          </div>
-
           {/* Quick Vet Verify Button (Buyer oriented, but available) */}
           <button
             id="btn-quick-vet-check"

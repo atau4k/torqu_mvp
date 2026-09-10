@@ -8,7 +8,6 @@ import {
   X,
   RotateCcw,
   Bot,
-  RefreshCw,
 } from "lucide-react";
 
 interface AksakalChatModalProps {
@@ -16,13 +15,6 @@ interface AksakalChatModalProps {
   onClose: () => void;
   language: Language;
   initialPrompt?: string;
-}
-
-interface AiStatusData {
-  configured: boolean;
-  status: "active" | "missing_key" | "init_failed" | "error";
-  activeProvider?: string;
-  model?: string;
 }
 
 export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
@@ -33,27 +25,6 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
 }) => {
   const t = TRANSLATIONS[language];
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [aiStatus, setAiStatus] = useState<AiStatusData | null>(null);
-  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
-
-  const checkAiStatus = async () => {
-    setIsCheckingStatus(true);
-    try {
-      const res = await fetch("/api/ai-status");
-      const data = await res.json();
-      setAiStatus(data);
-    } catch {
-      // ignore
-    } finally {
-      setIsCheckingStatus(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) {
-      checkAiStatus();
-    }
-  }, [isOpen]);
 
   // Initialize or update welcome message on language change if only welcome is present
   useEffect(() => {
@@ -133,15 +104,6 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           provider: data.activeProvider,
         };
         setMessages((prev) => [...prev, aksakalReply]);
-
-        if (data.source && data.source !== "cultural-knowledge-base") {
-          setAiStatus({
-            configured: true,
-            status: "active",
-            activeProvider: data.activeProvider,
-            model: data.model,
-          });
-        }
       } else {
         throw new Error(data?.message || "Жооп алынган жок");
       }
@@ -174,32 +136,6 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
       utterance.lang = language === "ky" ? "ru-RU" : "ru-RU";
       window.speechSynthesis.speak(utterance);
     }
-  };
-
-  const getModelDisplayName = (msg: ChatMessage) => {
-    const rawModel = msg.model || "";
-    if (rawModel.includes("llama-3.3-70b") || (msg.source === "groq-ai" && !rawModel.includes("8b"))) {
-      return "Groq • Llama 3.3 (70B)";
-    }
-    if (rawModel.includes("llama-3.1-8b")) {
-      return "Groq • Llama 3.1 (8B)";
-    }
-    if (rawModel.includes("gemini-3.8-flash")) {
-      return "Google • Gemini 3.8 Flash";
-    }
-    if (rawModel.includes("gemini") || msg.source === "gemini-ai") {
-      return "Google • Gemini Flash";
-    }
-    if (rawModel.includes("gpt") || msg.source === "openai-ai") {
-      return "OpenAI • GPT-4o mini";
-    }
-    if (msg.source === "openrouter-ai") {
-      return "OpenRouter • Llama 3.3";
-    }
-    if (rawModel === "expert-knowledge-base" || msg.source === "cultural-knowledge-base") {
-      return language === "ky" ? "Локалдык билим базасы" : "Локальная база знаний";
-    }
-    return rawModel || (language === "ky" ? "Санариптик Аксакал" : "Цифровой Аксакал");
   };
 
   if (!isOpen) return null;
@@ -269,51 +205,6 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           </div>
         </div>
 
-        {/* Model Indicator Status Bar (Concise, no setup instructions) */}
-        <div className="bg-[#FAF4EC] border-b border-[#E8DFC8] px-3.5 sm:px-4 py-1.5 text-xs text-[#5D4E37] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className={`inline-flex rounded-full h-2 w-2 ${aiStatus?.status === "active" ? "bg-emerald-500" : "bg-amber-500"}`}></span>
-            </span>
-            <span className="font-semibold text-stone-800 text-[11px] flex items-center gap-1">
-              <Sparkles className={`w-3 h-3 ${aiStatus?.status === "active" ? "text-emerald-600" : "text-amber-600"}`} />
-              {aiStatus?.status === "active" ? (
-                <span>
-                  {aiStatus.activeProvider === "groq"
-                    ? "Groq (Llama 3.3 70B)"
-                    : aiStatus.activeProvider === "gemini"
-                    ? "Gemini AI"
-                    : aiStatus.activeProvider === "openrouter"
-                    ? "OpenRouter (Llama 3.3)"
-                    : "AI Онлайн"}
-                </span>
-              ) : (
-                <span>
-                  {language === "ky" ? "Локалдык билим базасы" : "Локальная база знаний"}
-                </span>
-              )}
-            </span>
-            {aiStatus?.status === "active" && aiStatus?.model && (
-              <span className="text-[10px] text-stone-500 font-mono hidden sm:inline">
-                ({aiStatus.model})
-              </span>
-            )}
-            <span className="text-[10px] text-emerald-800 bg-emerald-100/90 px-1.5 py-0.2 rounded font-medium">
-              {language === "ky" ? "Жигердүү" : "Активен"}
-            </span>
-          </div>
-
-          <button
-            id="btn-refresh-ai-status"
-            onClick={checkAiStatus}
-            disabled={isCheckingStatus}
-            title={language === "ky" ? "Кайра текшерүү" : "Обновить статус"}
-            className="text-[#7D705C] hover:text-[#8B1E1E] transition-colors p-1"
-          >
-            <RefreshCw className={`w-3 h-3 ${isCheckingStatus ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-
         {/* Chat Messages Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#FAF7F2]">
           {messages.map((msg) => (
@@ -346,19 +237,13 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
 
                 <div className="whitespace-pre-line">{msg.text}</div>
 
-                {/* Model and Timestamp Indicator */}
+                {/* Timestamp */}
                 <div
-                  className={`text-[10px] mt-1.5 flex items-center gap-1.5 flex-wrap ${
+                  className={`text-[10px] mt-1.5 flex items-center ${
                     msg.sender === "user" ? "text-white/70 justify-end" : "text-[#888177]"
                   }`}
                 >
                   <span>{msg.timestamp}</span>
-                  {msg.sender === "aksakal" && (
-                    <span className="inline-flex items-center gap-1 font-medium text-[10px] px-1.5 py-0.5 rounded bg-[#FAF3E8] border border-[#E8DCCB] text-[#7A5826]">
-                      <Sparkles className="w-2.5 h-2.5 text-[#D97706]" />
-                      <span>{getModelDisplayName(msg)}</span>
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
