@@ -54,12 +54,14 @@ export const AiSetupGuideModal: React.FC<AiSetupGuideModalProps> = ({
       const res = await fetch("/api/ai-status");
       const data = await res.json();
       if (data.status === "active") {
+        const providerName = data.activeProvider === "groq" ? "Groq (Llama 3.3)" : data.activeProvider === "openrouter" ? "OpenRouter" : data.activeProvider === "openai" ? "OpenAI" : "Google Gemini";
         setTestResult({
           status: "success",
           message: isKy
-            ? `Ийгиликтүү! Gemini AI (${data.model}) жандуу туташты.`
-            : `Успешно! Gemini AI (${data.model}) активен и готов к работе.`,
+            ? `Ийгиликтүү! ${providerName} (${data.model}) жандуу туташты.`
+            : `Успешно! ${providerName} (${data.model}) активен и готов к работе.`,
         });
+        if (onStatusUpdated) onStatusUpdated();
       } else {
         setTestResult({
           status: "error",
@@ -249,6 +251,45 @@ export const AiSetupGuideModal: React.FC<AiSetupGuideModalProps> = ({
                 </li>
               </ol>
             </div>
+            {/* Sub-option C: Groq 100% Free Alternative (No Credit Card) */}
+            <div className="p-3.5 bg-blue-50/80 rounded-lg border border-blue-200 text-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="font-bold text-blue-950 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-blue-600" />
+                  <span>
+                    {isKy
+                      ? "100% бекер альтернатива: Groq (Llama 3.3 70B)"
+                      : "100% бесплатная альтернатива: Groq (Llama 3.3 70B)"}
+                  </span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
+                  {isKy ? "Карта талап кылынбайт" : "Без карты"}
+                </span>
+              </div>
+              <p className="text-blue-900 leading-relaxed">
+                {isKy
+                  ? "Эгер Google Cloud татаал көрүнсө, Groq кызматынан 30 секундда бекер ачкыч алсаңыз болот. Ал Llama 3.3 70B моделин иштетет жана кыргыз, орус тилдеринде өтө тез жооп берет:"
+                  : "Если Google Cloud кажется неудобным, сервис Groq дает 100% бесплатный ключ без привязки банковской карты за 30 секунд. Он использует передовую модель Llama 3.3 70B (отлично знает кыргызский и русский языки и отвечает молниеносно):"}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <a
+                  href="https://console.groq.com/keys"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs transition-colors shadow-xs"
+                >
+                  <span>
+                    {isKy ? "Groq'тон ачкыч алуу (console.groq.com)" : "Получить ключ в Groq (console.groq.com)"}
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+              <p className="text-[11px] text-blue-800">
+                {isKy
+                  ? "Киргенден кийин «Create API Key» басып, ачкычты көчүрүп алып, төмөнкү GROQ_API_KEY өзгөрмөсүнө коюңуз."
+                  : "Войдите через Google, нажмите «Create API Key», скопируйте ключ и укажите его как GROQ_API_KEY."}
+              </p>
+            </div>
           </div>
 
           {/* Step 2 */}
@@ -264,30 +305,38 @@ export const AiSetupGuideModal: React.FC<AiSetupGuideModalProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-between p-2.5 bg-stone-50 rounded-lg border border-stone-200 text-xs font-mono">
-              <div>
-                <span className="text-stone-500">{isKy ? "Өзгөрмө:" : "Имя переменной:"} </span>
-                <span className="font-bold text-[#8B1E1E]">GEMINI_API_KEY</span>
+            {/* Variable options */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between p-2.5 bg-stone-50 rounded-lg border border-stone-200 text-xs font-mono">
+                <div>
+                  <span className="text-stone-500">{isKy ? "Google үчүн:" : "Для Google Gemini:"} </span>
+                  <span className="font-bold text-[#8B1E1E]">GEMINI_API_KEY</span>
+                </div>
+                <button
+                  onClick={() => copyToClipboard("GEMINI_API_KEY")}
+                  className="px-2 py-1 rounded bg-white hover:bg-stone-100 border border-stone-300 flex items-center gap-1 font-sans text-[11px] text-stone-700"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{isKy ? "Көчүрүү" : "Копировать"}</span>
+                </button>
               </div>
-              <button
-                onClick={() => copyToClipboard("GEMINI_API_KEY")}
-                className="px-2 py-1 rounded bg-white hover:bg-stone-100 border border-stone-300 flex items-center gap-1 font-sans text-[11px] text-stone-700"
-              >
-                {copiedVar ? (
-                  <>
-                    <Check className="w-3 h-3 text-emerald-600" />
-                    <span>{isKy ? "Көчүрүлдү" : "Скопировано"}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" />
-                    <span>{isKy ? "Көчүрүү" : "Копировать"}</span>
-                  </>
-                )}
-              </button>
+
+              <div className="flex items-center justify-between p-2.5 bg-blue-50/50 rounded-lg border border-blue-200 text-xs font-mono">
+                <div>
+                  <span className="text-stone-500">{isKy ? "Groq (Бекер) үчүн:" : "Для Groq (Бесплатно):"} </span>
+                  <span className="font-bold text-blue-700">GROQ_API_KEY</span>
+                </div>
+                <button
+                  onClick={() => copyToClipboard("GROQ_API_KEY")}
+                  className="px-2 py-1 rounded bg-white hover:bg-stone-100 border border-blue-300 flex items-center gap-1 font-sans text-[11px] text-stone-700"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{isKy ? "Көчүрүү" : "Копировать"}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs pt-1">
               <div className="p-2.5 rounded-lg bg-stone-50 border border-stone-200 space-y-1">
                 <div className="font-semibold text-stone-800 flex items-center gap-1">
                   <Settings className="w-3.5 h-3.5 text-stone-600" />
@@ -296,7 +345,7 @@ export const AiSetupGuideModal: React.FC<AiSetupGuideModalProps> = ({
                 <p className="text-[11px] text-stone-600 leading-snug">
                   1. В правом верхнем меню нажмите <b>Settings (Шестерёнка ⚙️) → Secrets</b>.
                   <br />
-                  2. Вставьте скопированный ключ в поле <b>GEMINI_API_KEY</b> и сохраните.
+                  2. Вставьте скопированный ключ в поле <b>GEMINI_API_KEY</b> (или <b>GROQ_API_KEY</b>) и сохраните.
                 </p>
               </div>
 
@@ -308,7 +357,7 @@ export const AiSetupGuideModal: React.FC<AiSetupGuideModalProps> = ({
                 <p className="text-[11px] text-stone-600 leading-snug">
                   1. Откройте проект в Vercel → <b>Settings → Environment Variables</b>.
                   <br />
-                  2. Добавьте <b>GEMINI_API_KEY</b> = ключ, затем сделайте <b>Redeploy</b>.
+                  2. Добавьте <b>GEMINI_API_KEY</b> или <b>GROQ_API_KEY</b>, затем нажмите <b>Redeploy</b>.
                 </p>
               </div>
             </div>

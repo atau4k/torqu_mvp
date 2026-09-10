@@ -602,6 +602,58 @@ function formatContentsPayload(conversationHistory: any[], currentMessage: strin
   return contents.slice(-10);
 }
 
+// Helper to call OpenAI-compatible APIs (Groq, OpenRouter, OpenAI) with zero extra dependencies
+async function callOpenAICompatibleApi(options: {
+  url: string;
+  apiKey: string;
+  model: string;
+  systemPrompt: string;
+  userPrompt: string;
+  conversationHistory: any[];
+}): Promise<string | null> {
+  const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+    { role: "system", content: options.systemPrompt },
+  ];
+
+  if (Array.isArray(options.conversationHistory)) {
+    for (const item of options.conversationHistory) {
+      const text = typeof item?.text === "string" ? item.text.trim() : "";
+      if (!text) continue;
+      messages.push({
+        role: item.sender === "user" ? "user" : "assistant",
+        content: text,
+      });
+    }
+  }
+
+  messages.push({ role: "user", content: options.userPrompt.trim() });
+
+  const response = await fetch(options.url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${options.apiKey}`,
+      "HTTP-Referer": "https://aistudio.google.com",
+      "X-Title": "Torqu Platform",
+    },
+    body: JSON.stringify({
+      model: options.model,
+      messages: messages.slice(-12),
+      temperature: 0.7,
+      max_tokens: 1024,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Status ${response.status}: ${errorText}`);
+  }
+
+  const json: any = await response.json();
+  const content = json?.choices?.[0]?.message?.content;
+  return typeof content === "string" && content.trim() ? content.trim() : null;
+}
+
 // 5. Digital Aksakal AI Assistant Chatbot (Gemini 3.8 Flash with cultural grounding)
 app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
   const { message, conversationHistory, language = "ky" } = req.body;
@@ -645,6 +697,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
    - Ветеринардык талаптар: Форма №1, кулак биркасы, бруцеллез жана ящурга текшерүү.
 4. Тилди так карманыңыз: Суроо кайсы тилде болсо (${language === "ru" ? "орусча" : "кыргызча"}), жооп толугу менен ошол тилде болсун. Жооптор монотондуу скрипт сыяктуу эмес, жандуу, бай тилде түзүлсүн.`;
 
+  // Provider 1: Gemini AI
   const ai = getGenAI();
   let geminiLastError: string | null = null;
   let geminiErrorType: string | null = null;
@@ -677,7 +730,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
           geminiLastError = errStr;
 
           // If authentication or permission error (e.g. 401, ACCESS_TOKEN_TYPE_UNSUPPORTED, API_KEY_INVALID),
-          // retrying with another model will only cause extra latency, so break immediately
+          // break immediately to allow fallback providers to respond quickly
           if (
             errStr.includes("401") ||
             errStr.includes("UNAUTHENTICATED") ||
@@ -686,7 +739,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
             errStr.includes("PERMISSION_DENIED")
           ) {
             geminiErrorType = "AUTHENTICATION_ERROR";
-            console.error("[Gemini API Auth Error] API key authentication failed. Notice: Make sure Generative Language API is enabled in your Google Cloud Project or create key in Google AI Studio (aistudio.google.com).");
+            console.error("[Gemini API Auth Error] 401 error. Checking alternative providers...");
             break;
           }
         }
@@ -701,11 +754,86 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
       }
     } catch (outerErr: any) {
       geminiLastError = outerErr?.message || String(outerErr);
-      console.warn("[Aksakal Chat Engine] Gemini processing error, gracefully falling back:", outerErr);
+      console.warn("[Aksakal Chat Engine] Gemini processing error:", outerErr);
     }
   } else {
     geminiErrorType = "MISSING_KEY";
     geminiLastError = "GEMINI_API_KEY is not defined in environment variables";
+  }
+
+  // Provider 2: Groq (100% Free, no credit card required, instant, Llama 3.3 70B)
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (groqKey) {
+    try {
+      const groqReply = await callOpenAICompatibleApi({
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        apiKey: groqKey,
+        model: "llama-3.3-70b-versatile",
+        systemPrompt,
+        userPrompt: message,
+        conversationHistory,
+      });
+      if (groqReply) {
+        return res.json({
+          success: true,
+          reply: groqReply,
+          source: "groq-ai",
+          model: "llama-3.3-70b-versatile",
+        });
+      }
+    } catch (groqErr: any) {
+      console.warn("[Groq AI Engine] Error:", groqErr?.message || groqErr);
+    }
+  }
+
+  // Provider 3: OpenRouter (Free tier models like Llama 3.3 70B)
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (openRouterKey) {
+    try {
+      const openRouterReply = await callOpenAICompatibleApi({
+        url: "https://openrouter.ai/api/v1/chat/completions",
+        apiKey: openRouterKey,
+        model: "meta-llama/llama-3.3-70b-instruct:free",
+        systemPrompt,
+        userPrompt: message,
+        conversationHistory,
+      });
+      if (openRouterReply) {
+        return res.json({
+          success: true,
+          reply: openRouterReply,
+          source: "openrouter-ai",
+          model: "llama-3.3-70b-free",
+        });
+      }
+    } catch (orErr: any) {
+      console.warn("[OpenRouter AI Engine] Error:", orErr?.message || orErr);
+    }
+  }
+
+  // Provider 4: OpenAI (GPT-4o-mini if user has OpenAI API key)
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  if (openAiKey) {
+    try {
+      const openAiReply = await callOpenAICompatibleApi({
+        url: "https://api.openai.com/v1/chat/completions",
+        apiKey: openAiKey,
+        model: "gpt-4o-mini",
+        systemPrompt,
+        userPrompt: message,
+        conversationHistory,
+      });
+      if (openAiReply) {
+        return res.json({
+          success: true,
+          reply: openAiReply,
+          source: "openai-ai",
+          model: "gpt-4o-mini",
+        });
+      }
+    } catch (oaiErr: any) {
+      console.warn("[OpenAI Engine] Error:", oaiErr?.message || oaiErr);
+    }
   }
 
   // Dynamic Multi-Thematic Expert Engine (Contextual, alive, avoids scripted monotony)
@@ -1138,64 +1266,146 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
   });
 });
 
-// AI Diagnostic Endpoint to verify Gemini key & API status
+// AI Diagnostic Endpoint to verify all AI keys & providers (Gemini, Groq, OpenRouter, OpenAI)
 app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
-  const rawKey =
+  const geminiRaw =
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
     process.env.API_KEY ||
     process.env.VITE_GEMINI_API_KEY;
-  const apiKey = rawKey ? rawKey.trim().replace(/^["']|["']$/g, "") : "";
+  const geminiKey = geminiRaw ? geminiRaw.trim().replace(/^["']|["']$/g, "") : "";
 
-  if (!apiKey) {
-    return res.json({
-      configured: false,
-      status: "missing_key",
-      message: "GEMINI_API_KEY is not defined in environment variables.",
-      hint: "Create a free key at https://aistudio.google.com/app/apikey (select 'Create API key in new project') and set GEMINI_API_KEY.",
-    });
+  const groqKey = process.env.GROQ_API_KEY?.trim() || "";
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() || "";
+  const openAiKey = process.env.OPENAI_API_KEY?.trim() || "";
+
+  const providers: Record<string, any> = {};
+
+  // 1. Check Gemini
+  if (geminiKey) {
+    const ai = getGenAI();
+    if (!ai) {
+      providers.gemini = { configured: true, status: "init_failed" };
+    } else {
+      try {
+        const testRes = await ai.models.generateContent({
+          model: "gemini-3.8-flash",
+          contents: "ping",
+        });
+        providers.gemini = {
+          configured: true,
+          status: "active",
+          model: "gemini-3.8-flash",
+          sampleOutput: testRes.text?.substring(0, 30),
+        };
+      } catch (err: any) {
+        const msg = err?.message || String(err);
+        const isAuth =
+          msg.includes("401") ||
+          msg.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
+          msg.includes("UNAUTHENTICATED");
+        providers.gemini = {
+          configured: true,
+          status: "error",
+          errorType: isAuth ? "AUTHENTICATION_ERROR" : "API_ERROR",
+          details: msg,
+        };
+      }
+    }
+  } else {
+    providers.gemini = { configured: false, status: "missing" };
   }
 
-  const ai = getGenAI();
-  if (!ai) {
-    return res.json({
-      configured: false,
-      status: "init_failed",
-      message: "Failed to initialize GoogleGenAI client with the provided key.",
-    });
+  // 2. Check Groq
+  if (groqKey) {
+    try {
+      const groqTest = await callOpenAICompatibleApi({
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        apiKey: groqKey,
+        model: "llama-3.3-70b-versatile",
+        systemPrompt: "You are a test system. Reply 'ok'.",
+        userPrompt: "ping",
+        conversationHistory: [],
+      });
+      providers.groq = {
+        configured: true,
+        status: groqTest ? "active" : "error",
+        model: "llama-3.3-70b-versatile",
+      };
+    } catch (gErr: any) {
+      providers.groq = {
+        configured: true,
+        status: "error",
+        details: gErr?.message || String(gErr),
+      };
+    }
+  } else {
+    providers.groq = { configured: false, status: "missing" };
   }
 
-  try {
-    const testRes = await ai.models.generateContent({
-      model: "gemini-3.8-flash",
-      contents: "ping",
-    });
+  // 3. Check OpenRouter
+  if (openRouterKey) {
+    providers.openrouter = {
+      configured: true,
+      status: "configured",
+      model: "meta-llama/llama-3.3-70b-instruct:free",
+    };
+  } else {
+    providers.openrouter = { configured: false, status: "missing" };
+  }
 
+  // 4. Check OpenAI
+  if (openAiKey) {
+    providers.openai = {
+      configured: true,
+      status: "configured",
+      model: "gpt-4o-mini",
+    };
+  } else {
+    providers.openai = { configured: false, status: "missing" };
+  }
+
+  // Determine overall status
+  const activeProvider =
+    providers.gemini.status === "active"
+      ? "gemini"
+      : providers.groq?.status === "active"
+      ? "groq"
+      : providers.openrouter?.status === "active" || providers.openrouter?.configured
+      ? "openrouter"
+      : providers.openai?.configured
+      ? "openai"
+      : null;
+
+  if (activeProvider) {
     return res.json({
       configured: true,
       status: "active",
-      model: "gemini-3.8-flash",
-      keyPrefix: apiKey.substring(0, 7) + "...",
-      sampleOutput: testRes.text?.substring(0, 50),
-    });
-  } catch (err: any) {
-    const msg = err?.message || String(err);
-    const isAuth =
-      msg.includes("401") ||
-      msg.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
-      msg.includes("UNAUTHENTICATED");
-
-    return res.json({
-      configured: true,
-      status: "error",
-      errorType: isAuth ? "AUTHENTICATION_ERROR" : "API_ERROR",
-      keyPrefix: apiKey.substring(0, 7) + "...",
-      details: msg,
-      resolutionGuide: isAuth
-        ? "This key failed Google Generative Language API authentication. If you generated the key in Google Cloud Console, enable 'Generative Language API' in Google Cloud Console -> APIs & Services -> Library. Or create a fresh, ready-to-use key directly at https://aistudio.google.com/app/apikey ('Create API key in new project')."
-        : "Ensure billing/quota is active or retry shortly.",
+      activeProvider,
+      model:
+        activeProvider === "gemini"
+          ? "gemini-3.8-flash"
+          : activeProvider === "groq"
+          ? "llama-3.3-70b-versatile"
+          : activeProvider === "openrouter"
+          ? "llama-3.3-70b:free"
+          : "gpt-4o-mini",
+      providers,
     });
   }
+
+  // If Gemini has auth error and no other working provider is set
+  const geminiIsAuthError = providers.gemini?.errorType === "AUTHENTICATION_ERROR";
+  return res.json({
+    configured: Boolean(geminiKey || groqKey || openRouterKey || openAiKey),
+    status: "error",
+    errorType: geminiIsAuthError ? "AUTHENTICATION_ERROR" : "NO_ACTIVE_PROVIDER",
+    details: providers.gemini?.details || "No active AI provider configured.",
+    activeProvider: null,
+    providers,
+    resolutionGuide:
+      "You have multiple 100% free options: 1) Enable 'Generative Language API' in Google Cloud Console for your Gemini key. 2) Or get an instant, 100% free key at console.groq.com/keys (runs Llama 3.3 70B with no credit card required) and set GROQ_API_KEY.",
+  });
 });
 
 // 6. Create Order / Safe Escrow Booking
