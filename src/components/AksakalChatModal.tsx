@@ -281,10 +281,14 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                     </span>
                     <span className="font-semibold text-emerald-800 text-[11px] flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-emerald-600" />
-                      Gemini AI Онлайн
+                      {aiStatus.activeProvider === "groq"
+                        ? "Groq Llama 3.3 Онлайн"
+                        : aiStatus.activeProvider === "openrouter"
+                        ? "OpenRouter Онлайн"
+                        : "AI Онлайн"}
                     </span>
                     <span className="text-[10px] text-emerald-700/80 font-mono">
-                      ({aiStatus.model || "gemini-3.8-flash"})
+                      ({aiStatus.model || (aiStatus.activeProvider === "groq" ? "llama-3.3-70b" : "gemini-3.8-flash")})
                     </span>
                   </>
                 ) : (
@@ -295,11 +299,15 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                         ? "Резервдик режим (Жергиликтүү билим базасы)"
                         : "Резервный режим (Локальная база знаний)"}
                     </span>
-                    {aiStatus.errorType === "AUTHENTICATION_ERROR" && (
-                      <span className="text-[9px] bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded font-mono font-bold">
-                        API 401
+                    {aiStatus.errorType === "GROQ_AUTH_ERROR" ? (
+                      <span className="text-[9px] bg-red-100 text-red-900 px-1.5 py-0.5 rounded font-mono font-bold">
+                        Groq 401
                       </span>
-                    )}
+                    ) : aiStatus.errorType === "AUTHENTICATION_ERROR" ? (
+                      <span className="text-[9px] bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded font-mono font-bold">
+                        Gemini 401
+                      </span>
+                    ) : null}
                   </>
                 )}
               </div>
@@ -312,7 +320,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                     className="px-2 py-0.5 rounded bg-[#8B1E1E] hover:bg-[#731717] text-white text-[10px] font-bold transition-all shadow-xs flex items-center gap-1"
                   >
                     <Sparkles className="w-2.5 h-2.5 text-amber-300" />
-                    <span>{language === "ky" ? "Нускама / Оңдоо" : "Инструкция / Ошибка 401"}</span>
+                    <span>{language === "ky" ? "Ачкычты кошуу" : "Подключить ИИ"}</span>
                   </button>
                 )}
 
@@ -352,12 +360,14 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
                     <div>
                       <p className="font-semibold">
-                        {language === "ky" ? "Gemini AI толук туташтырылган" : "Gemini AI успешно подключен"}
+                        {aiStatus.activeProvider === "groq"
+                          ? language === "ky" ? "Groq (Llama 3.3 70B) жандуу туташты" : "Groq (Llama 3.3 70B) успешно подключен"
+                          : language === "ky" ? "Gemini AI толук туташтырылган" : "Gemini AI успешно подключен"}
                       </p>
                       <p className="text-[10px] text-emerald-700">
                         {language === "ky"
                           ? "Чатбот суроолорго жандуу нейротармак аркылуу динамикалык түрдө жооп берип жатат."
-                          : "Чатбот отвечает в режиме реального времени через официальный Google Gen AI SDK."}
+                          : "Чатбот отвечает в режиме реального времени через активную нейросеть."}
                       </p>
                     </div>
                   </div>
@@ -365,43 +375,44 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                   <div className="space-y-1.5 bg-amber-50 p-2.5 rounded-lg border border-amber-200 text-stone-800">
                     <div className="font-semibold text-amber-900 flex items-center gap-1.5 text-xs">
                       <span>
-                        {aiStatus.errorType === "AUTHENTICATION_ERROR"
+                        {aiStatus.errorType === "GROQ_AUTH_ERROR"
                           ? language === "ky"
-                            ? "⚠️ Gemini API: 401 Авторизация катасы (UNAUTHENTICATED)"
-                            : "⚠️ Ошибка авторизации Gemini API (401 UNAUTHENTICATED)"
+                            ? "⚠️ Groq API: 401 Ачкыч катасы (Invalid Key)"
+                            : "⚠️ Ошибка авторизации Groq API (401 Invalid Key)"
+                          : aiStatus.errorType === "AUTHENTICATION_ERROR"
+                          ? language === "ky"
+                            ? "⚠️ Gemini API: 401 (UNAUTHENTICATED)"
+                            : "⚠️ Gemini API: 401 (UNAUTHENTICATED) — ключ не активирован"
                           : language === "ky"
-                          ? "ℹ️ Gemini ачкычы табылган жок"
-                          : "ℹ️ Переменная GEMINI_API_KEY не задана"}
+                          ? "ℹ️ Серверде жигердүү AI ачкычы табылган жок"
+                          : "ℹ️ На сервере не найден активный AI-ключ"}
                       </span>
                     </div>
 
                     <p className="text-[11px] text-stone-700">
                       {language === "ky"
-                        ? "Эмнеге жооптор скрипт сыяктуу? Серверде коюлган GEMINI_API_KEY ачкычы Google'дун Generative Language кызматы тарабынан кабыл алынбагандыктан (401 катасы), чатбот сурооңузга жоопсуз калтырбай, кыргыз салттары жана мал тандоо боюнча алдын ала даярдалган эксперттик билим базасынан жооп берүүдө."
-                        : "Почему чатбот выдает заготовленный ответ? Так как текущий ключ GEMINI_API_KEY не проходит авторизацию на серверах Google (ошибка 401), система во избежание сбоя переключается на встроенный экспертный модуль по традициям и скоту."}
+                        ? "Чатбот азыр резервдик кыргыз билим базасынан жооп берүүдө. Жандуу нейротармакты күйгүзүү үчүн Groq (100% бекер, картасыз) же Gemini ачкычын кошуңуз."
+                        : "Чатбот сейчас отвечает по встроенной экспертной базе традиций и скота. Чтобы включить живой ИИ, добавьте бесплатный ключ Groq или активируйте Gemini."}
                     </p>
 
-                    <div className="bg-white/90 p-2 rounded border border-amber-200 text-[11px] space-y-1">
+                    <div className="bg-white/90 p-2.5 rounded border border-amber-200 text-[11px] space-y-1.5">
                       <div className="font-bold text-[#8B1E1E]">
-                        {language === "ky" ? "Жандуу Gemini AI'ды кантип кошуу керек:" : "Как подключить живой Gemini AI:"}
+                        {language === "ky" ? "Жандуу ИИни кошуунун эң тез жолу:" : "Самый быстрый способ включить живой ИИ:"}
                       </div>
-                      <ol className="list-decimal list-inside space-y-1 text-stone-800 text-[11px]">
-                        <li>
-                          {language === "ky"
-                            ? "Google AI Studio'дон (aistudio.google.com/app/apikey) 'Create API key in new project' тандаңыз."
-                            : "Перейдите на aistudio.google.com/app/apikey и создайте ключ кнопкой «Create API key in new project»."}
-                        </li>
-                        <li>
-                          {language === "ky"
-                            ? "Google Cloud Console'до 'Generative Language API' күйгүзүлгөнүн текшериңиз."
-                            : "Убедитесь, что в проекте активирован Generative Language API (при создании в AI Studio это делается автоматически)."}
-                        </li>
-                        <li>
-                          {language === "ky"
-                            ? "Ачкычты Settings > Secrets (же Vercel Environment Variables) бөлүмүнө GEMINI_API_KEY деп кошуңуз."
-                            : "Вставьте ключ в Settings > Secrets (в AI Studio) или в Environment Variables проекта Vercel для переменной GEMINI_API_KEY."}
-                        </li>
-                      </ol>
+
+                      <div className="p-2 rounded bg-blue-50/80 border border-blue-200 text-blue-950 space-y-1">
+                        <div className="font-semibold flex items-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                          <span>Бесплатный Groq (без привязки карты за 30 сек):</span>
+                        </div>
+                        <p className="text-[11px] text-blue-800">
+                          1. Зайдите на <b>console.groq.com/keys</b> и нажмите <b>Create API Key</b>.
+                          <br />
+                          2. Скопируйте ключ (начинается на <b>gsk_...</b>).
+                          <br />
+                          3. <b>Просто отправьте этот ключ прямо в этот чат!</b> Сервер мгновенно проверит его и активирует живой ИИ.
+                        </p>
+                      </div>
 
                       {onOpenAiGuide && (
                         <div className="pt-1">
@@ -413,8 +424,8 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                             <span>
                               {language === "ky"
-                                ? "Толук интерактивдүү колдонмону ачуу"
-                                : "Открыть подробную пошаговую инструкцию"}
+                                ? "Толук колдонмону ачуу (Groq жана Gemini)"
+                                : "Открыть подробную инструкцию по ключам"}
                             </span>
                           </button>
                         </div>

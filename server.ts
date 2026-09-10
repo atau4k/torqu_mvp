@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
@@ -11,14 +12,94 @@ const PORT = 3000;
 
 app.use(express.json());
 
-// Initialize Google GenAI lazily
-function getGenAI(): GoogleGenAI | null {
+// In-memory runtime keys cache (can be updated dynamically or when user pastes key)
+let runtimeGroqKey: string = "";
+let runtimeGeminiKey: string = "";
+
+// Helper to get active Groq API Key from any source
+export function getActiveGroqKey(): string {
+  if (runtimeGroqKey && runtimeGroqKey.startsWith("gsk_")) {
+    return runtimeGroqKey;
+  }
+
+  // 1. Direct environment variables (including aliases)
+  const envCandidates = [
+    process.env.GROQ_API_KEY,
+    process.env.GROQ_KEY,
+    process.env.GROQ,
+    process.env.VITE_GROQ_API_KEY,
+    // What if the user pasted their Groq key into GEMINI_API_KEY?
+    process.env.GEMINI_API_KEY?.startsWith("gsk_") ? process.env.GEMINI_API_KEY : "",
+  ];
+
+  for (const c of envCandidates) {
+    if (c && typeof c === "string") {
+      const clean = c.trim().replace(/^Bearer\s+/i, "").replace(/^["']|["']$/g, "");
+      if (clean.startsWith("gsk_") && clean.length > 20) {
+        return clean;
+      }
+    }
+  }
+
+  // 2. Check local environment files on disk
+  for (const fileName of [".env", ".env.local", ".env.example"]) {
+    try {
+      if (fs.existsSync(fileName)) {
+        const text = fs.readFileSync(fileName, "utf-8");
+        const match = text.match(/GROQ_API_KEY\s*=\s*["']?([^"'\r\n]+)["']?/i);
+        if (match && match[1]) {
+          const clean = match[1].trim().replace(/^Bearer\s+/i, "").replace(/^["']|["']$/g, "");
+          if (clean.startsWith("gsk_") && clean.length > 20) {
+            return clean;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  return "";
+}
+
+// Helper to get active Google Gemini API Key
+export function getActiveGeminiKey(): string {
+  if (runtimeGeminiKey && runtimeGeminiKey.length > 20 && !runtimeGeminiKey.startsWith("gsk_")) {
+    return runtimeGeminiKey;
+  }
+
   const rawKey =
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
     process.env.API_KEY ||
     process.env.VITE_GEMINI_API_KEY;
-  const apiKey = rawKey ? rawKey.trim().replace(/^["']|["']$/g, "") : "";
+  const apiKey = rawKey ? rawKey.trim().replace(/^Bearer\s+/i, "").replace(/^["']|["']$/g, "") : "";
+
+  // If user pasted a Groq key here by mistake, ignore it for Gemini
+  if (apiKey.startsWith("gsk_")) return "";
+
+  // Check .env files if process.env is empty or contains an OAuth token
+  if (!apiKey || apiKey.startsWith("AQ.")) {
+    for (const fileName of [".env", ".env.local"]) {
+      try {
+        if (fs.existsSync(fileName)) {
+          const text = fs.readFileSync(fileName, "utf-8");
+          const match = text.match(/GEMINI_API_KEY\s*=\s*["']?([^"'\r\n]+)["']?/i);
+          if (match && match[1]) {
+            const clean = match[1].trim().replace(/^Bearer\s+/i, "").replace(/^["']|["']$/g, "");
+            if (clean.startsWith("AIza") && clean.length > 25) {
+              return clean;
+            }
+          }
+        }
+      } catch {}
+    }
+  }
+
+  return apiKey;
+}
+
+// Initialize Google GenAI lazily
+function getGenAI(): GoogleGenAI | null {
+  const apiKey = getActiveGeminiKey();
   if (!apiKey) return null;
 
   return new GoogleGenAI({
@@ -654,7 +735,7 @@ async function callOpenAICompatibleApi(options: {
   return typeof content === "string" && content.trim() ? content.trim() : null;
 }
 
-// 5. Digital Aksakal AI Assistant Chatbot (Gemini 3.8 Flash with cultural grounding)
+// 5. Digital Aksakal AI Assistant Chatbot (Gemini 3.8 Flash with cultural grounding & Groq fallback)
 app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
   const { message, conversationHistory, language = "ky" } = req.body;
 
@@ -669,6 +750,73 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     message.toLowerCase().includes("гост") ||
     message.toLowerCase().includes("мяс")
   );
+
+  // 0. Auto-detect if user sent an API key directly in message (common when users don't know where to paste it)
+  const trimmedMsg = message.trim();
+  const groqMatch = trimmedMsg.match(/gsk_[A-Za-z0-9_-]{35,}/);
+  if (groqMatch) {
+    const candidateKey = groqMatch[0];
+    console.log("[Aksakal Chat] Detected Groq API key in message, testing with Groq...");
+    try {
+      const testReply = await callOpenAICompatibleApi({
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        apiKey: candidateKey,
+        model: "llama-3.3-70b-versatile",
+        systemPrompt: "You are a test system. Reply in 1 friendly sentence confirming you are active and ready.",
+        userPrompt: "Привет! Подтверди, что ты на связи.",
+        conversationHistory: [],
+      });
+
+      if (testReply) {
+        runtimeGroqKey = candidateKey;
+        process.env.GROQ_API_KEY = candidateKey;
+        try {
+          let envData = fs.existsSync(".env") ? fs.readFileSync(".env", "utf-8") : "";
+          if (envData.includes("GROQ_API_KEY=")) {
+            envData = envData.replace(/GROQ_API_KEY=.*/, `GROQ_API_KEY=${candidateKey}`);
+          } else {
+            envData += `\nGROQ_API_KEY=${candidateKey}\n`;
+          }
+          fs.writeFileSync(".env", envData, "utf-8");
+        } catch {}
+
+        return res.json({
+          success: true,
+          reply: isRu
+            ? `🎉 **Ключ Groq API успешно принят и активирован!**\n\nМодель **Llama 3.3 70B** ответила: *«${testReply}»*.\n\nТеперь бот работает в режиме **живого искусственного интеллекта** без заготовленных шаблонов. Вы можете задать любой вопрос или запросить расчет скота для вашего семейного торжества!`
+            : `🎉 **Groq API ачкычы кабыл алынды жана кошулду!**\n\n**Llama 3.3 70B** модели ишке кирди: *«${testReply}»*.\n\nЭми чатбот эркин режимде толук кандуу жооп бере алат. Кандай сурооңуз бар?`,
+          source: "groq-ai",
+          model: "llama-3.3-70b-versatile",
+          activeProvider: "groq",
+        });
+      }
+    } catch (testErr: any) {
+      const errMsg = testErr?.message || String(testErr);
+      return res.json({
+        success: true,
+        reply: isRu
+          ? `⚠️ Вы отправили ключ Groq (\`${candidateKey.substring(0, 8)}...\`), но при проверке сервис Groq вернул ошибку:\n\`${errMsg}\`\n\nПроверьте, что ключ скопирован полностью из [console.groq.com/keys](https://console.groq.com/keys).`
+          : `⚠️ Сиз Groq ачкычын жөнөттүңүз, бирок текшерүүдө ката болду:\n\`${errMsg}\`.\n\nАчкычты [console.groq.com/keys](https://console.groq.com/keys) баракчасынан толук көчүрүп алганыңызды текшериңиз.`,
+        source: "cultural-knowledge-base",
+      });
+    }
+  }
+
+  const geminiMatch = trimmedMsg.match(/AIza[0-9A-Za-z_-]{35}/);
+  if (geminiMatch) {
+    const candidateGemini = geminiMatch[0];
+    runtimeGeminiKey = candidateGemini;
+    process.env.GEMINI_API_KEY = candidateGemini;
+    try {
+      let envData = fs.existsSync(".env") ? fs.readFileSync(".env", "utf-8") : "";
+      if (envData.includes("GEMINI_API_KEY=")) {
+        envData = envData.replace(/GEMINI_API_KEY=.*/, `GEMINI_API_KEY=${candidateGemini}`);
+      } else {
+        envData += `\nGEMINI_API_KEY=${candidateGemini}\n`;
+      }
+      fs.writeFileSync(".env", envData, "utf-8");
+    } catch {}
+  }
 
   const systemPrompt = `Сиз — Torqu (Төркү) платформасынын башкы санариптик консультантысыз ("Санариптик Аксакал" / Главный цифровой консультант и эксперт по культуре, традициям, зооветеринарии и животноводству Кыргызстана).
 
@@ -697,7 +845,11 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
    - Ветеринардык талаптар: Форма №1, кулак биркасы, бруцеллез жана ящурга текшерүү.
 4. Тилди так карманыңыз: Суроо кайсы тилде болсо (${language === "ru" ? "орусча" : "кыргызча"}), жооп толугу менен ошол тилде болсун. Жооптор монотондуу скрипт сыяктуу эмес, жандуу, бай тилде түзүлсүн.`;
 
-  // Provider 1: Gemini AI
+  // Check if Groq key is configured and prioritize it if Gemini has a known auth issue
+  const activeGroqKey = getActiveGroqKey();
+  let groqLastError: string | null = null;
+
+  // Provider 1: Gemini AI (only if key looks valid and not a groq key)
   const ai = getGenAI();
   let geminiLastError: string | null = null;
   let geminiErrorType: string | null = null;
@@ -750,6 +902,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
           success: true,
           reply: replyText,
           source: "gemini-ai",
+          activeProvider: "gemini",
         });
       }
     } catch (outerErr: any) {
@@ -761,28 +914,35 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     geminiLastError = "GEMINI_API_KEY is not defined in environment variables";
   }
 
-  // Provider 2: Groq (100% Free, no credit card required, instant, Llama 3.3 70B)
-  const groqKey = process.env.GROQ_API_KEY?.trim();
-  if (groqKey) {
-    try {
-      const groqReply = await callOpenAICompatibleApi({
-        url: "https://api.groq.com/openai/v1/chat/completions",
-        apiKey: groqKey,
-        model: "llama-3.3-70b-versatile",
-        systemPrompt,
-        userPrompt: message,
-        conversationHistory,
-      });
-      if (groqReply) {
-        return res.json({
-          success: true,
-          reply: groqReply,
-          source: "groq-ai",
-          model: "llama-3.3-70b-versatile",
+  // Provider 2: Groq (100% Free, no credit card required, instant, Llama 3.3 70B & Llama 3.1 8B)
+  if (activeGroqKey) {
+    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+    for (const gModel of groqModels) {
+      try {
+        const groqReply = await callOpenAICompatibleApi({
+          url: "https://api.groq.com/openai/v1/chat/completions",
+          apiKey: activeGroqKey,
+          model: gModel,
+          systemPrompt,
+          userPrompt: message,
+          conversationHistory,
         });
+        if (groqReply) {
+          return res.json({
+            success: true,
+            reply: groqReply,
+            source: "groq-ai",
+            model: gModel,
+            activeProvider: "groq",
+          });
+        }
+      } catch (groqErr: any) {
+        groqLastError = groqErr?.message || String(groqErr);
+        console.warn(`[Groq AI Engine] Model ${gModel} failed:`, groqLastError);
+        if (groqLastError.includes("401") || groqLastError.includes("Invalid API Key")) {
+          break; // Don't loop other models on bad key
+        }
       }
-    } catch (groqErr: any) {
-      console.warn("[Groq AI Engine] Error:", groqErr?.message || groqErr);
     }
   }
 
@@ -1268,14 +1428,8 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
 
 // AI Diagnostic Endpoint to verify all AI keys & providers (Gemini, Groq, OpenRouter, OpenAI)
 app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
-  const geminiRaw =
-    process.env.GEMINI_API_KEY ||
-    process.env.GOOGLE_API_KEY ||
-    process.env.API_KEY ||
-    process.env.VITE_GEMINI_API_KEY;
-  const geminiKey = geminiRaw ? geminiRaw.trim().replace(/^["']|["']$/g, "") : "";
-
-  const groqKey = process.env.GROQ_API_KEY?.trim() || "";
+  const geminiKey = getActiveGeminiKey();
+  const groqKey = getActiveGroqKey();
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() || "";
   const openAiKey = process.env.OPENAI_API_KEY?.trim() || "";
 
@@ -1318,29 +1472,55 @@ app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
 
   // 2. Check Groq
   if (groqKey) {
-    try {
-      const groqTest = await callOpenAICompatibleApi({
-        url: "https://api.groq.com/openai/v1/chat/completions",
-        apiKey: groqKey,
-        model: "llama-3.3-70b-versatile",
-        systemPrompt: "You are a test system. Reply 'ok'.",
-        userPrompt: "ping",
-        conversationHistory: [],
-      });
+    let groqSuccessModel: string | null = null;
+    let groqErrMsg: string = "";
+    const testModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+
+    for (const tm of testModels) {
+      try {
+        const groqTest = await callOpenAICompatibleApi({
+          url: "https://api.groq.com/openai/v1/chat/completions",
+          apiKey: groqKey,
+          model: tm,
+          systemPrompt: "You are a test system. Reply 'ok'.",
+          userPrompt: "ping",
+          conversationHistory: [],
+        });
+        if (groqTest) {
+          groqSuccessModel = tm;
+          break;
+        }
+      } catch (gErr: any) {
+        groqErrMsg = gErr?.message || String(gErr);
+        if (groqErrMsg.includes("401") || groqErrMsg.includes("Invalid API Key")) {
+          break;
+        }
+      }
+    }
+
+    if (groqSuccessModel) {
       providers.groq = {
         configured: true,
-        status: groqTest ? "active" : "error",
-        model: "llama-3.3-70b-versatile",
+        status: "active",
+        model: groqSuccessModel,
+        keyPrefix: groqKey.substring(0, 7) + "...",
       };
-    } catch (gErr: any) {
+    } else {
+      const isGroqAuth = groqErrMsg.includes("401") || groqErrMsg.includes("Invalid API Key");
       providers.groq = {
         configured: true,
         status: "error",
-        details: gErr?.message || String(gErr),
+        errorType: isGroqAuth ? "GROQ_AUTH_ERROR" : "API_ERROR",
+        details: groqErrMsg || "Failed to reach Groq API",
+        keyPrefix: groqKey.substring(0, 7) + "...",
       };
     }
   } else {
-    providers.groq = { configured: false, status: "missing" };
+    providers.groq = {
+      configured: false,
+      status: "missing",
+      details: "GROQ_API_KEY is not defined in server environment variables",
+    };
   }
 
   // 3. Check OpenRouter
@@ -1367,7 +1547,7 @@ app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
 
   // Determine overall status
   const activeProvider =
-    providers.gemini.status === "active"
+    providers.gemini?.status === "active"
       ? "gemini"
       : providers.groq?.status === "active"
       ? "groq"
@@ -1386,7 +1566,7 @@ app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
         activeProvider === "gemini"
           ? "gemini-3.8-flash"
           : activeProvider === "groq"
-          ? "llama-3.3-70b-versatile"
+          ? providers.groq?.model || "llama-3.3-70b-versatile"
           : activeProvider === "openrouter"
           ? "llama-3.3-70b:free"
           : "gpt-4o-mini",
@@ -1394,17 +1574,83 @@ app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
     });
   }
 
-  // If Gemini has auth error and no other working provider is set
+  // If Groq key was provided but failed with 401
+  if (providers.groq?.errorType === "GROQ_AUTH_ERROR") {
+    return res.json({
+      configured: true,
+      status: "error",
+      errorType: "GROQ_AUTH_ERROR",
+      details: `Groq API отклонил ключ (${providers.groq.keyPrefix}). Проверьте правильность копирования на console.groq.com/keys.`,
+      activeProvider: null,
+      providers,
+    });
+  }
+
+  // If Gemini has auth error and Groq key is missing from environment
   const geminiIsAuthError = providers.gemini?.errorType === "AUTHENTICATION_ERROR";
   return res.json({
     configured: Boolean(geminiKey || groqKey || openRouterKey || openAiKey),
     status: "error",
     errorType: geminiIsAuthError ? "AUTHENTICATION_ERROR" : "NO_ACTIVE_PROVIDER",
-    details: providers.gemini?.details || "No active AI provider configured.",
+    details: !groqKey
+      ? "Ключ Groq не обнаружен в переменных окружения сервера (GROQ_API_KEY). Добавьте его в Settings -> Secrets или отправьте прямо в чат."
+      : (providers.gemini?.details || "No active AI provider configured."),
     activeProvider: null,
     providers,
     resolutionGuide:
-      "You have multiple 100% free options: 1) Enable 'Generative Language API' in Google Cloud Console for your Gemini key. 2) Or get an instant, 100% free key at console.groq.com/keys (runs Llama 3.3 70B with no credit card required) and set GROQ_API_KEY.",
+      "Чтобы включить живой ИИ: 1) Получите бесплатный ключ на console.groq.com/keys (без карты). 2) Добавьте переменную GROQ_API_KEY в Settings -> Secrets (или просто отправьте ключ gsk_... прямо в чат Аксакалу)!",
+  });
+});
+
+// Endpoint to dynamically set/update an AI key from the client
+app.post("/api/save-key", (req, res) => {
+  const { key } = req.body;
+  if (!key || typeof key !== "string") {
+    return res.status(400).json({ success: false, message: "Ключ не предоставлен" });
+  }
+
+  const clean = key.trim().replace(/^Bearer\s+/i, "").replace(/^["']|["']$/g, "");
+  if (clean.startsWith("gsk_") && clean.length > 20) {
+    runtimeGroqKey = clean;
+    process.env.GROQ_API_KEY = clean;
+    try {
+      let envData = fs.existsSync(".env") ? fs.readFileSync(".env", "utf-8") : "";
+      if (envData.includes("GROQ_API_KEY=")) {
+        envData = envData.replace(/GROQ_API_KEY=.*/, `GROQ_API_KEY=${clean}`);
+      } else {
+        envData += `\nGROQ_API_KEY=${clean}\n`;
+      }
+      fs.writeFileSync(".env", envData, "utf-8");
+    } catch {}
+    return res.json({
+      success: true,
+      provider: "groq",
+      keyPrefix: clean.substring(0, 7) + "...",
+      message: "Groq ключ успешно сохранен на сервере",
+    });
+  } else if (clean.startsWith("AIza") && clean.length > 25) {
+    runtimeGeminiKey = clean;
+    process.env.GEMINI_API_KEY = clean;
+    try {
+      let envData = fs.existsSync(".env") ? fs.readFileSync(".env", "utf-8") : "";
+      if (envData.includes("GEMINI_API_KEY=")) {
+        envData = envData.replace(/GEMINI_API_KEY=.*/, `GEMINI_API_KEY=${clean}`);
+      } else {
+        envData += `\nGEMINI_API_KEY=${clean}\n`;
+      }
+      fs.writeFileSync(".env", envData, "utf-8");
+    } catch {}
+    return res.json({
+      success: true,
+      provider: "gemini",
+      keyPrefix: clean.substring(0, 7) + "...",
+      message: "Gemini ключ успешно сохранен на сервере",
+    });
+  }
+
+  return res.status(400).json({
+    success: false,
+    message: "Неизвестный формат ключа. Ключ Groq начинается с 'gsk_', ключ Gemini — с 'AIza'.",
   });
 });
 

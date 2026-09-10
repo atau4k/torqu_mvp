@@ -63,16 +63,22 @@ export const AiSetupGuideModal: React.FC<AiSetupGuideModalProps> = ({
         });
         if (onStatusUpdated) onStatusUpdated();
       } else {
+        const errorTitle =
+          data.errorType === "GROQ_AUTH_ERROR"
+            ? (isKy ? "⚠️ Groq API: Ачкыч катасы (401 Invalid Key)" : "⚠️ Groq API: Ключ не прошел проверку (401)")
+            : data.errorType === "AUTHENTICATION_ERROR"
+            ? (isKy ? "⚠️ Gemini API: 401 Авторизация катасы (UNAUTHENTICATED)" : "⚠️ Gemini API: Ошибка 401 (UNAUTHENTICATED)")
+            : (isKy ? "⚠️ AI провайдер табылган жок" : "⚠️ AI-ключ не найден в переменных сервера");
+
         setTestResult({
           status: "error",
-          message: isKy
-            ? "API ачкыч дагы эле 401 катасын берип жатат (UNAUTHENTICATED)."
-            : "API-ключ по-прежнему возвращает 401 (UNAUTHENTICATED).",
+          message: errorTitle,
           details:
+            data.details ||
             data.resolutionGuide ||
             (isKy
-              ? "Google AI Studio сайтынан жаңы долбоордо ('Create API key in new project') ачкыч жаратыңыз."
-              : "Создайте новый ключ в Google AI Studio с опцией «Create API key in new project»."),
+              ? "GROQ_API_KEY же GEMINI_API_KEY ачкычын коюңуз же чатка түз жөнөтүңүз."
+              : "Задайте GROQ_API_KEY или просто отправьте ключ gsk_... прямо в чат."),
           keyPrefix: data.keyPrefix,
         });
       }
