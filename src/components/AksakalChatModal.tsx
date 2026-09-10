@@ -237,13 +237,27 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
 
                 <div className="whitespace-pre-line">{msg.text}</div>
 
-                {/* Timestamp */}
+                {/* Timestamp and Status Dot */}
                 <div
-                  className={`text-[10px] mt-1.5 flex items-center ${
+                  className={`text-[10px] mt-1.5 flex items-center gap-1.5 ${
                     msg.sender === "user" ? "text-white/70 justify-end" : "text-[#888177]"
                   }`}
                 >
                   <span>{msg.timestamp}</span>
+                  {msg.sender === "aksakal" && (
+                    <span
+                      className={`inline-block w-2 h-2 rounded-full shrink-0 ${
+                        msg.source && msg.source !== "cultural-knowledge-base"
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
+                      }`}
+                      title={
+                        msg.source && msg.source !== "cultural-knowledge-base"
+                          ? "AI"
+                          : "Local"
+                      }
+                    />
+                  )}
                 </div>
               </div>
             </div>
