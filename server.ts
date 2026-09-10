@@ -845,11 +845,42 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
    - Ветеринардык талаптар: Форма №1, кулак биркасы, бруцеллез жана ящурга текшерүү.
 4. Тилди так карманыңыз: Суроо кайсы тилде болсо (${language === "ru" ? "орусча" : "кыргызча"}), жооп толугу менен ошол тилде болсун. Жооптор монотондуу скрипт сыяктуу эмес, жандуу, бай тилде түзүлсүн.`;
 
-  // Check if Groq key is configured and prioritize it if Gemini has a known auth issue
+  // Provider 1: Groq AI (Llama 3.3 70B & Llama 3.1 8B - Top Priority for speed & reliability)
   const activeGroqKey = getActiveGroqKey();
   let groqLastError: string | null = null;
 
-  // Provider 1: Gemini AI (only if key looks valid and not a groq key)
+  if (activeGroqKey) {
+    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+    for (const gModel of groqModels) {
+      try {
+        const groqReply = await callOpenAICompatibleApi({
+          url: "https://api.groq.com/openai/v1/chat/completions",
+          apiKey: activeGroqKey,
+          model: gModel,
+          systemPrompt,
+          userPrompt: message,
+          conversationHistory,
+        });
+        if (groqReply) {
+          return res.json({
+            success: true,
+            reply: groqReply,
+            source: "groq-ai",
+            model: gModel,
+            activeProvider: "groq",
+          });
+        }
+      } catch (groqErr: any) {
+        groqLastError = groqErr?.message || String(groqErr);
+        console.warn(`[Groq AI Engine] Model ${gModel} failed:`, groqLastError);
+        if (groqLastError.includes("401") || groqLastError.includes("Invalid API Key")) {
+          break; // Don't loop other models on bad key
+        }
+      }
+    }
+  }
+
+  // Provider 2: Gemini AI (Fallback if Groq is not configured or fails)
   const ai = getGenAI();
   let geminiLastError: string | null = null;
   let geminiErrorType: string | null = null;
@@ -915,38 +946,6 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
   } else {
     geminiErrorType = "MISSING_KEY";
     geminiLastError = "GEMINI_API_KEY is not defined in environment variables";
-  }
-
-  // Provider 2: Groq (100% Free, no credit card required, instant, Llama 3.3 70B & Llama 3.1 8B)
-  if (activeGroqKey) {
-    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
-    for (const gModel of groqModels) {
-      try {
-        const groqReply = await callOpenAICompatibleApi({
-          url: "https://api.groq.com/openai/v1/chat/completions",
-          apiKey: activeGroqKey,
-          model: gModel,
-          systemPrompt,
-          userPrompt: message,
-          conversationHistory,
-        });
-        if (groqReply) {
-          return res.json({
-            success: true,
-            reply: groqReply,
-            source: "groq-ai",
-            model: gModel,
-            activeProvider: "groq",
-          });
-        }
-      } catch (groqErr: any) {
-        groqLastError = groqErr?.message || String(groqErr);
-        console.warn(`[Groq AI Engine] Model ${gModel} failed:`, groqLastError);
-        if (groqLastError.includes("401") || groqLastError.includes("Invalid API Key")) {
-          break; // Don't loop other models on bad key
-        }
-      }
-    }
   }
 
   // Provider 3: OpenRouter (Free tier models like Llama 3.3 70B)
@@ -1549,12 +1548,12 @@ app.get(["/api/ai-status", "/ai-status"], async (req, res) => {
     providers.openai = { configured: false, status: "missing" };
   }
 
-  // Determine overall status
+  // Determine overall status (Groq Priority #1, Gemini Fallback #2)
   const activeProvider =
-    providers.gemini?.status === "active"
-      ? "gemini"
-      : providers.groq?.status === "active"
+    providers.groq?.status === "active"
       ? "groq"
+      : providers.gemini?.status === "active"
+      ? "gemini"
       : providers.openrouter?.status === "active" || providers.openrouter?.configured
       ? "openrouter"
       : providers.openai?.configured
