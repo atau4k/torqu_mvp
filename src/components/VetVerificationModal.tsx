@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Livestock, Language } from "../types";
+import { Livestock, Language, UserRole } from "../types";
 import { PhotoPlaceholder } from "./BrandAssets";
 import { ChevronLeft, Check, FileText } from "lucide-react";
 
@@ -7,6 +7,7 @@ interface VetVerificationModalProps {
   isOpen: boolean;
   onClose: () => void;
   language: Language;
+  userRole?: UserRole;
   initialCertNumber?: string;
   livestock?: Livestock | null;
   onBuyLivestock?: (livestock: Livestock) => void;
@@ -16,11 +17,13 @@ interface VetVerificationModalProps {
  * Screen 05 · Проверка качества ("Отчёт о проверке")
  * - Compact layout fitting without internal scroll
  * - Borderless warm reddish-beige panels (#f5e6e0)
- * - "Перейти к покупке" creates the order and opens Orders tab
+ * - Buyer mode: "Перейти к покупке" creates the order and opens Orders tab
+ * - Seller mode: "Закрыть отчёт" closes the report modal
  */
 export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
   isOpen,
   onClose,
+  userRole = "buyer",
   livestock,
   onBuyLivestock,
 }) => {
@@ -182,7 +185,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
           </div>
         )}
 
-        {/* Bottom Bar: [ PDF ]  [ Перейти к покупке ] */}
+        {/* Bottom Bar: [ PDF ]  [ Перейти к покупке / Закрыть отчёт ] */}
         <div className="pt-1 flex items-center gap-2.5 shrink-0">
           <button
             type="button"
@@ -197,13 +200,13 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
             type="button"
             onClick={() => {
               onClose();
-              if (livestock && onBuyLivestock) {
+              if (userRole !== "seller" && livestock && onBuyLivestock) {
                 onBuyLivestock(livestock);
               }
             }}
             className="flex-1 py-3 px-5 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-xs sm:text-sm flex items-center justify-center shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
-            Перейти к покупке
+            {userRole === "seller" ? "Закрыть отчёт" : "Перейти к покупке"}
           </button>
         </div>
       </div>

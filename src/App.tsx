@@ -474,12 +474,15 @@ export default function App() {
     setOrders((prev) => [newOrder, ...prev]);
     setSelectedLivestock(null);
     setIsVetModalOpen(false);
-    setActiveTab("orders");
+    setActiveTab(userRole === "seller" ? "farmer_orders" : "orders");
   };
 
   // Open direct chat with a seller from Screen 04 (only when clicking the chat icon next to the farm)
   const handleOpenSellerChatFromLot = (item: Livestock) => {
     setSelectedLivestock(null);
+    if (userRole === "seller") {
+      return;
+    }
     const existing = sellerThreads.find((t) => t.livestockId === item.id);
     if (existing) {
       setActiveSellerThreadId(existing.id);
@@ -594,7 +597,7 @@ export default function App() {
         {userRole === "buyer" ? (
           /* ================= BUYER INTERFACE ================= */
           <>
-            {(activeTab === "catalog" || activeTab === "home" || activeTab === "market") && (
+            {!["orders", "chats", "profile"].includes(activeTab) && (
               <MarketplaceView
                 livestockList={livestockList}
                 onSelectLivestock={(item) => setSelectedLivestock(item)}
@@ -662,7 +665,7 @@ export default function App() {
         ) : (
           /* ================= SELLER / FARMER INTERFACE (Screens 09 & 10) ================= */
           <>
-            {activeTab === "farmer_dashboard" && (
+            {!["farmer_livestock", "farmer_orders", "profile"].includes(activeTab) && (
               <SellerDashboard
                 language={language}
                 onOpenAddModal={() => setIsAddLivestockOpen(true)}
@@ -1004,6 +1007,7 @@ export default function App() {
         livestock={selectedLivestock}
         onClose={() => setSelectedLivestock(null)}
         language={language}
+        userRole={userRole}
         isFavorite={
           selectedLivestock
             ? favoriteIds.includes(selectedLivestock.id)
@@ -1023,6 +1027,7 @@ export default function App() {
         isOpen={isVetModalOpen}
         onClose={() => setIsVetModalOpen(false)}
         language={language}
+        userRole={userRole}
         initialCertNumber={vetInitialCert}
         livestock={inspectedLivestock || selectedLivestock || livestockList[0]}
         onBuyLivestock={handleBuyLivestock}

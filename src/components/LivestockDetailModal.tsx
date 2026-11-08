@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Livestock, Language } from "../types";
+import { Livestock, Language, UserRole } from "../types";
 import { PhotoPlaceholder } from "./BrandAssets";
 import {
   ChevronLeft,
@@ -16,6 +16,7 @@ interface LivestockDetailModalProps {
   livestock: Livestock | null;
   onClose: () => void;
   language: Language;
+  userRole?: UserRole;
   onBuyLivestock?: (item: Livestock) => void;
   onVerifyCertificate: (certNumber: string, item?: Livestock) => void;
   onOpenSellerChat?: (item: Livestock) => void;
@@ -27,12 +28,13 @@ interface LivestockDetailModalProps {
  * Screen 04 · Карточка лота
  * - Compact layout fitting cleanly without internal scroll
  * - Borderless warm reddish-beige panels (#f5e6e0)
- * - "Купить >" creates an order and navigates to Orders tab
- * - Message icon next to farm opens chat with seller
+ * - Buyer mode: "Купить >" creates an order and navigates to Orders tab
+ * - Seller (farmer) mode: Shows lot card preview without "Купить" or chat-to-self buttons
  */
 export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
   livestock,
   onClose,
+  userRole = "buyer",
   onBuyLivestock,
   onVerifyCertificate,
   onOpenSellerChat,
@@ -43,6 +45,7 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
 
   if (!livestock) return null;
 
+  const isSeller = userRole === "seller";
   const displayTitle = livestock.titleRu || livestock.title;
   const deliveryFee = livestock.deliveryFeeKgs ?? 6500;
   const totalWithDelivery = livestock.priceKgs + deliveryFee;
@@ -68,7 +71,7 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
           rounded="rounded-none"
           className="w-full h-44 sm:h-56 flex flex-col justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:pt-4 pb-4 shrink-0"
         >
-          {/* Top Navigation inside Hero: Back (<) and Favorite (♥) */}
+          {/* Top Navigation inside Hero: Back (<) and Favorite (♥ for buyer only) */}
           <div className="flex items-center justify-between w-full">
             <button
               type="button"
@@ -79,20 +82,22 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
               <ChevronLeft className="w-5 h-5" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => onToggleFavorite?.(livestock.id)}
-              aria-label="Избранное"
-              className="w-10 h-10 rounded-full bg-[#fff5e4]/95 text-[#280e12] flex items-center justify-center shadow-xs hover:bg-white active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <Heart
-                className={`w-4 h-4 ${
-                  isFavorite
-                    ? "fill-[#661a21] text-[#661a21]"
-                    : "text-[#280e12]"
-                }`}
-              />
-            </button>
+            {!isSeller && (
+              <button
+                type="button"
+                onClick={() => onToggleFavorite?.(livestock.id)}
+                aria-label="Избранное"
+                className="w-10 h-10 rounded-full bg-[#fff5e4]/95 text-[#280e12] flex items-center justify-center shadow-xs hover:bg-white active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <Heart
+                  className={`w-4 h-4 ${
+                    isFavorite
+                      ? "fill-[#661a21] text-[#661a21]"
+                      : "text-[#280e12]"
+                  }`}
+                />
+              </button>
+            )}
           </div>
 
           {/* Carousel Pagination Dots */}
@@ -230,39 +235,65 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
                 </div>
               </div>
 
-              {/* Chat with Seller Icon Button */}
-              <button
-                id="btn-chat-with-seller"
-                type="button"
-                onClick={() => onOpenSellerChat?.(livestock)}
-                title="Написать продавцу в чат"
-                className="w-9 h-9 rounded-full bg-white hover:bg-[#661a21] text-[#661a21] hover:text-[#fff5e4] flex items-center justify-center active:scale-[0.98] transition-all shrink-0 cursor-pointer shadow-xs"
-              >
-                <MessageSquare className="w-4 h-4" />
-              </button>
+              {/* Chat with Seller Icon Button (Buyer only) */}
+              {!isSeller && (
+                <button
+                  id="btn-chat-with-seller"
+                  type="button"
+                  onClick={() => onOpenSellerChat?.(livestock)}
+                  title="Написать продавцу в чат"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#661a21] text-[#661a21] hover:text-[#fff5e4] flex items-center justify-center active:scale-[0.98] transition-all shrink-0 cursor-pointer shadow-xs"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Bottom Bar matching Screen 04: Итого с доставкой | Купить > (Always visible above iPhone Home Bar) */}
+          {/* Bottom Bar: Buyer sees "Итого с доставкой | Купить >", Seller (farmer) sees lot status & "Закрыть" */}
           <div className="pt-2.5 mt-1 border-t border-[#f5e6e0]/80 bg-white flex items-center justify-between gap-4 shrink-0">
-            <div>
-              <span className="block text-[11px] text-[#91653d]">
-                Итого с доставкой
-              </span>
-              <span className="text-lg font-extrabold text-[#280e12] tabular-nums">
-                ≈ {totalWithDelivery.toLocaleString("ru-RU")} с
-              </span>
-            </div>
+            {isSeller ? (
+              <>
+                <div>
+                  <span className="block text-[11px] text-[#91653d]">
+                    Статус вашего лота
+                  </span>
+                  <span className="text-sm font-extrabold text-[#28664b] flex items-center gap-1.5 mt-0.5">
+                    <span className="w-2 h-2 rounded-full bg-[#28664b]" />
+                    <span>Активен в каталоге</span>
+                  </span>
+                </div>
 
-            <button
-              id="btn-lot-buy-action"
-              type="button"
-              onClick={() => onBuyLivestock?.(livestock)}
-              className="px-7 py-3 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <span>Купить</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-6 py-3 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <span>Закрыть</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <div>
+                  <span className="block text-[11px] text-[#91653d]">
+                    Итого с доставкой
+                  </span>
+                  <span className="text-lg font-extrabold text-[#280e12] tabular-nums">
+                    ≈ {totalWithDelivery.toLocaleString("ru-RU")} с
+                  </span>
+                </div>
+
+                <button
+                  id="btn-lot-buy-action"
+                  type="button"
+                  onClick={() => onBuyLivestock?.(livestock)}
+                  className="px-7 py-3 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <span>Купить</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
