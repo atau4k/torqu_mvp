@@ -170,16 +170,16 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
-      <div className="relative w-full max-w-[410px] h-screen sm:h-[88vh] sm:max-h-[780px] bg-[#fff5e4] sm:rounded-[36px] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
+      <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-[88vh] sm:max-h-[780px] bg-[#fff5e4] sm:rounded-[36px] shadow-2xl flex flex-col overflow-hidden">
         {/* Top Bar matching Screen 08: < | Dashed Avatar Slot | AI-Аксакал • строго по обычаям | ✦ */}
-        <div className="px-4 py-3.5 bg-white flex items-center justify-between shrink-0">
+        <div className="px-4 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] sm:pt-3.5 pb-3.5 bg-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <button
               id="btn-close-chat"
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] transition-all cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] active:scale-[0.98] transition-all cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -251,7 +251,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                         onClose();
                         onBrowseLots?.();
                       }}
-                      className="py-2.5 px-3 rounded-full bg-[#280e12] hover:bg-[#661a21] text-[#fff5e4] font-bold text-xs transition-all cursor-pointer"
+                      className="py-2.5 px-3 rounded-full bg-[#280e12] hover:bg-[#661a21] text-[#fff5e4] font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
                     >
                       Подобрать лоты
                     </button>
@@ -262,7 +262,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                           "Покажи подробное распределение устуканов на 150 гостей по столам (табакам)"
                         )
                       }
-                      className="py-2.5 px-3 rounded-full bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs transition-all cursor-pointer"
+                      className="py-2.5 px-3 rounded-full bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
                     >
                       Распределение
                     </button>
@@ -344,7 +344,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                         key={chip.id}
                         type="button"
                         onClick={() => handleSendMessage(chip.promptRu)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold active:scale-[0.98] transition-all cursor-pointer ${
                           cIdx === 0
                             ? "bg-[#661a21] text-[#fff5e4]"
                             : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
@@ -382,7 +382,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
               key={i}
               type="button"
               onClick={() => handleSendMessage(q)}
-              className="px-3 py-1 rounded-full bg-[#f5e6e0] text-[#280e12] text-[11px] font-medium hover:bg-[#edd8d0] cursor-pointer"
+              className="px-3 py-1 rounded-full bg-[#f5e6e0] text-[#280e12] text-[11px] font-medium hover:bg-[#edd8d0] active:scale-[0.98] cursor-pointer"
             >
               {q}
             </button>
@@ -390,7 +390,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
         </div>
 
         {/* Bottom Input Bar matching Screen 08 */}
-        <div className="p-3.5 bg-white shrink-0">
+        <div className="px-3.5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-3.5 bg-white shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -410,7 +410,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
               id="btn-send-aksakal-message"
               type="submit"
               disabled={isLoading || !inputMessage.trim()}
-              className="w-11 h-11 rounded-full bg-[#661a21] hover:bg-[#280e12] disabled:opacity-50 text-[#fff5e4] flex items-center justify-center shadow-xs active:scale-95 transition-all shrink-0 cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#661a21] hover:bg-[#280e12] disabled:opacity-50 text-[#fff5e4] flex items-center justify-center shadow-xs active:scale-[0.98] transition-all shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>

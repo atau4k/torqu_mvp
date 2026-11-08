@@ -61,4 +61,24 @@ input[type="range"].dual-range-input::-moz-range-thumb {
   cursor: pointer;
 }
 
+/* Global tactile press micro-animation scale(0.98) for all buttons */
+button,
+[role="button"],
+[role="switch"] {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.14s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not(:disabled),
+[role="switch"]:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+
 

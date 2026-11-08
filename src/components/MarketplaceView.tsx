@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Livestock, Language } from "../types";
 import { PhotoPlaceholder, DualRangeSlider } from "./BrandAssets";
 import {
@@ -202,7 +203,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           type="button"
           onClick={() => setIsFilterSheetOpen(true)}
           aria-label="Фильтры"
-          className="w-11 h-11 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center shadow-xs active:scale-95 transition-all shrink-0 cursor-pointer"
+          className="w-11 h-11 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center shadow-xs active:scale-[0.98] transition-all shrink-0 cursor-pointer"
         >
           <SlidersHorizontal className="w-4 h-4" />
         </button>
@@ -323,7 +324,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
                   {/* Bottom-left metadata overlay matching Screen 02 */}
                   <div className="text-[10px] font-bold tracking-wider uppercase text-[#280e12]/80 bg-[#fff5e4]/90 self-start px-2.5 py-0.5 rounded-md">
-                    {displayRegion} · {item.videoCount || 5} ВИДЕО
+                    {displayRegion}
                   </div>
                 </PhotoPlaceholder>
 
@@ -368,207 +369,233 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       )}
 
       {/* =====================================================================
-          Screen 03 · Фильтры
+          Screen 03 · Фильтры (iOS-style bottom sheet "шторка" animation)
+          - Slides up from bottom with Apple spring curve & swipe-down to close
           - Compact layout so everything fits without any vertical or horizontal scroll
           - 1 slider with 2 points per attribute (DualRangeSlider)
           - Reddish-beige borderless panels (#f5e6e0)
          ===================================================================== */}
-      {isFilterSheetOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-[#280e12]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150"
-          onClick={() => setIsFilterSheetOpen(false)}
-        >
-          <div
-            className="w-full max-w-[410px] bg-white rounded-t-[32px] sm:rounded-[32px] px-5 py-4 space-y-3.5 shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {isFilterSheetOpen && (
+          <motion.div
+            key="filter-sheet-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed inset-0 z-50 bg-[#280e12]/60 backdrop-blur-xs flex items-end justify-center overflow-hidden"
+            onClick={() => setIsFilterSheetOpen(false)}
           >
-            {/* Drag Handle */}
-            <div className="w-10 h-1 bg-[#e5d5ce] rounded-full mx-auto" />
-
-            {/* Header: Фильтры | Сбросить */}
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-[#280e12]">Фильтры</h2>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="text-xs font-semibold text-[#91653d] hover:text-[#661a21] cursor-pointer"
-              >
-                Сбросить
-              </button>
-            </div>
-
-            {/* 1. ВИД */}
-            <div className="space-y-1.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
-                ВИД
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORY_CHIPS.map((cat) => {
-                  const active = selectedSpecies === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedSpecies(active ? "all" : cat.id)
-                      }
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        active
-                          ? "bg-[#661a21] text-[#fff5e4]"
-                          : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
-                      }`}
-                    >
-                      {cat.ru}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 2. ВОЗРАСТ (1 slider with 2 points) */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
-                  ВОЗРАСТ
-                </span>
-                <span className="text-xs font-bold text-[#280e12] tabular-nums">
-                  {minAge}–{maxAge} лет
-                </span>
-              </div>
-              <DualRangeSlider
-                min={1}
-                max={10}
-                step={1}
-                minValue={minAge}
-                maxValue={maxAge}
-                onChange={(newMin, newMax) => {
-                  setMinAge(newMin);
-                  setMaxAge(newMax);
-                }}
-              />
-            </div>
-
-            {/* 3. ВЕС (1 slider with 2 points) */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
-                  ВЕС
-                </span>
-                <span className="text-xs font-bold text-[#280e12] tabular-nums">
-                  {minWeight}–{maxWeight} кг
-                </span>
-              </div>
-              <DualRangeSlider
-                min={30}
-                max={600}
-                step={10}
-                minValue={minWeight}
-                maxValue={maxWeight}
-                onChange={(newMin, newMax) => {
-                  setMinWeight(newMin);
-                  setMaxWeight(newMax);
-                }}
-              />
-            </div>
-
-            {/* 4. ЦЕНА, СОМ (Reddish-beige borderless panels) */}
-            <div className="space-y-1.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
-                ЦЕНА, СОМ
-              </span>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
-                  <span className="block text-[9px] uppercase text-[#91653d]">от</span>
-                  <input
-                    type="number"
-                    value={minPriceStr}
-                    onChange={(e) => setMinPriceStr(e.target.value)}
-                    className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
-                  />
-                </div>
-                <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
-                  <span className="block text-[9px] uppercase text-[#91653d]">до</span>
-                  <input
-                    type="number"
-                    value={maxPriceStr}
-                    onChange={(e) => setMaxPriceStr(e.target.value)}
-                    className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 5. РЕГИОН */}
-            <div className="space-y-1.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
-                РЕГИОН
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: "chuy", ru: "Чуй" },
-                  { id: "issyk-kul", ru: "Иссык-Куль" },
-                  { id: "naryn", ru: "Нарын" },
-                  { id: "talas", ru: "Талас" },
-                  { id: "osh", ru: "Ош" },
-                ].map((reg) => {
-                  const active = filterRegion === reg.id;
-                  return (
-                    <button
-                      key={reg.id}
-                      type="button"
-                      onClick={() => setFilterRegion(active ? "all" : reg.id)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        active
-                          ? "bg-[#661a21] text-[#fff5e4]"
-                          : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
-                      }`}
-                    >
-                      {reg.ru}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 6. Только проверенные Torqu Toggle (Borderless reddish-beige panel) */}
-            <div className="flex items-center justify-between bg-[#f5e6e0] rounded-2xl px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <span className="w-4 h-4 rounded-full bg-[#661a21]/15 text-[#661a21] flex items-center justify-center">
-                  <Check className="w-3 h-3 stroke-[2.5]" />
-                </span>
-                <span className="text-xs font-semibold text-[#280e12]">
-                  Только проверенные Torqu
-                </span>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={onlyVerifiedTorqu}
-                onClick={() => setOnlyVerifiedTorqu((v) => !v)}
-                className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
-                  onlyVerifiedTorqu ? "bg-[#661a21]" : "bg-[#c7c6c3]"
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                    onlyVerifiedTorqu ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Primary CTA Button: Показать N лотов */}
-            <button
-              type="button"
-              onClick={() => setIsFilterSheetOpen(false)}
-              className="w-full py-3 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-sm shadow-sm transition-all cursor-pointer tabular-nums"
+            <motion.div
+              key="filter-sheet-panel"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{
+                type: "spring",
+                damping: 32,
+                stiffness: 380,
+                mass: 0.8,
+              }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.6 }}
+              onDragEnd={(_e, info) => {
+                if (info.offset.y > 90 || info.velocity.y > 450) {
+                  setIsFilterSheetOpen(false);
+                }
+              }}
+              className="w-full max-w-[430px] bg-white rounded-t-[32px] px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] space-y-3.5 shadow-[0_-12px_40px_rgba(40,14,18,0.22)] overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
             >
-              Показать {filteredItems.length} лота
-            </button>
-          </div>
-        </div>
-      )}
+              {/* iOS Grabber Handle */}
+              <div className="w-10 h-1.5 bg-[#e5d5ce] rounded-full mx-auto cursor-grab active:cursor-grabbing" />
+
+              {/* Header: Фильтры | Сбросить */}
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-extrabold text-[#280e12]">Фильтры</h2>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-xs font-semibold text-[#91653d] hover:text-[#661a21] cursor-pointer"
+                >
+                  Сбросить
+                </button>
+              </div>
+
+              {/* 1. ВИД */}
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                  ВИД
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORY_CHIPS.map((cat) => {
+                    const active = selectedSpecies === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedSpecies(active ? "all" : cat.id)
+                        }
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? "bg-[#661a21] text-[#fff5e4]"
+                            : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
+                        }`}
+                      >
+                        {cat.ru}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. ВОЗРАСТ (1 slider with 2 points) */}
+              <div className="space-y-1" onPointerDownCapture={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                    ВОЗРАСТ
+                  </span>
+                  <span className="text-xs font-bold text-[#280e12] tabular-nums">
+                    {minAge}–{maxAge} лет
+                  </span>
+                </div>
+                <DualRangeSlider
+                  min={1}
+                  max={10}
+                  step={1}
+                  minValue={minAge}
+                  maxValue={maxAge}
+                  onChange={(newMin, newMax) => {
+                    setMinAge(newMin);
+                    setMaxAge(newMax);
+                  }}
+                />
+              </div>
+
+              {/* 3. ВЕС (1 slider with 2 points) */}
+              <div className="space-y-1" onPointerDownCapture={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                    ВЕС
+                  </span>
+                  <span className="text-xs font-bold text-[#280e12] tabular-nums">
+                    {minWeight}–{maxWeight} кг
+                  </span>
+                </div>
+                <DualRangeSlider
+                  min={30}
+                  max={600}
+                  step={10}
+                  minValue={minWeight}
+                  maxValue={maxWeight}
+                  onChange={(newMin, newMax) => {
+                    setMinWeight(newMin);
+                    setMaxWeight(newMax);
+                  }}
+                />
+              </div>
+
+              {/* 4. ЦЕНА, СОМ (Reddish-beige borderless panels) */}
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                  ЦЕНА, СОМ
+                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                    <span className="block text-[9px] uppercase text-[#91653d]">от</span>
+                    <input
+                      type="number"
+                      value={minPriceStr}
+                      onChange={(e) => setMinPriceStr(e.target.value)}
+                      className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
+                    />
+                  </div>
+                  <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                    <span className="block text-[9px] uppercase text-[#91653d]">до</span>
+                    <input
+                      type="number"
+                      value={maxPriceStr}
+                      onChange={(e) => setMaxPriceStr(e.target.value)}
+                      className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. РЕГИОН */}
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                  РЕГИОН
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: "chuy", ru: "Чуй" },
+                    { id: "issyk-kul", ru: "Иссык-Куль" },
+                    { id: "naryn", ru: "Нарын" },
+                    { id: "talas", ru: "Талас" },
+                    { id: "osh", ru: "Ош" },
+                  ].map((reg) => {
+                    const active = filterRegion === reg.id;
+                    return (
+                      <button
+                        key={reg.id}
+                        type="button"
+                        onClick={() => setFilterRegion(active ? "all" : reg.id)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? "bg-[#661a21] text-[#fff5e4]"
+                            : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
+                        }`}
+                      >
+                        {reg.ru}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 6. Только проверенные Torqu Toggle (Borderless reddish-beige panel) */}
+              <div className="flex items-center justify-between bg-[#f5e6e0] rounded-2xl px-4 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-4 h-4 rounded-full bg-[#661a21]/15 text-[#661a21] flex items-center justify-center">
+                    <Check className="w-3 h-3 stroke-[2.5]" />
+                  </span>
+                  <span className="text-xs font-semibold text-[#280e12]">
+                    Только проверенные Torqu
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={onlyVerifiedTorqu}
+                  onClick={() => setOnlyVerifiedTorqu((v) => !v)}
+                  className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
+                    onlyVerifiedTorqu ? "bg-[#661a21]" : "bg-[#c7c6c3]"
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                      onlyVerifiedTorqu ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Primary CTA Button: Показать N лотов */}
+              <button
+                type="button"
+                onClick={() => setIsFilterSheetOpen(false)}
+                className="w-full py-3 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-sm shadow-sm transition-all cursor-pointer tabular-nums"
+              >
+                Показать {filteredItems.length} лота
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

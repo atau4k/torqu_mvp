@@ -83,14 +83,14 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
-      <div className="relative w-full max-w-[410px] h-screen sm:h-auto sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden px-5 py-4 space-y-3.5">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
+      <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-auto sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden px-5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] sm:pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-4 space-y-3">
         {/* Top Step Bar matching Screen 10 */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between shrink-0">
           <button
             type="button"
             onClick={() => (step === 4 ? setStep(3) : onClose())}
-            className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center active:scale-[0.98] cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -111,8 +111,8 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
           </span>
         </div>
 
-        {/* Content Body (No Scroll) */}
-        <div className="space-y-3">
+        {/* Content Body */}
+        <div className="space-y-3 overflow-y-auto scrollbar-none min-h-0">
           {step === 3 ? (
             <>
               <div>
@@ -129,7 +129,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
                 <div className="space-y-1">
                   <PhotoPlaceholder
                     rounded="rounded-[20px]"
-                    className="w-full h-24"
+                    className="w-full h-22 sm:h-24"
                   />
                   <span className="block text-[10px] font-semibold text-[#91653d] px-1">
                     Главное фото
@@ -138,7 +138,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
                 <div className="space-y-1">
                   <PhotoPlaceholder
                     rounded="rounded-[20px]"
-                    className="w-full h-24"
+                    className="w-full h-22 sm:h-24"
                   />
                   <span className="block text-[10px] font-semibold text-[#91653d] px-1">
                     Фото сбоку
@@ -147,7 +147,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
                 <div className="space-y-1">
                   <PhotoPlaceholder
                     rounded="rounded-[20px]"
-                    className="w-full h-24"
+                    className="w-full h-22 sm:h-24"
                   />
                   <span className="block text-[10px] font-semibold text-[#91653d] px-1">
                     Добавить фото
@@ -156,7 +156,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
                 <div className="space-y-1">
                   <PhotoPlaceholder
                     rounded="rounded-[20px]"
-                    className="w-full h-24"
+                    className="w-full h-22 sm:h-24"
                   />
                   <span className="block text-[10px] font-semibold text-[#91653d] px-1">
                     Видео до 30 с
@@ -304,11 +304,11 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
         </div>
 
         {/* Bottom Bar matching Screen 10: [ Назад ]  [ Далее > ] */}
-        <div className="pt-1 flex items-center gap-3">
+        <div className="pt-1 flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={() => (step === 4 ? setStep(3) : onClose())}
-            className="px-6 py-3 rounded-2xl bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs sm:text-sm transition-all cursor-pointer"
+            className="px-6 py-3 rounded-2xl bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs sm:text-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             Назад
           </button>
@@ -316,7 +316,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
           <button
             type="button"
             onClick={() => (step === 3 ? setStep(4) : handlePublish())}
-            className="flex-1 py-3 px-5 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+            className="flex-1 py-3 px-5 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             <span>{step === 3 ? "Далее" : "Опубликовать лот"}</span>
             <ChevronRight className="w-4 h-4" />

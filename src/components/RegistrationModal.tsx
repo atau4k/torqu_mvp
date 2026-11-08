@@ -51,14 +51,14 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#280e12]/90 backdrop-blur-xs p-0 sm:p-4 overflow-hidden">
-      <div className="relative w-full max-w-[410px] h-screen sm:h-auto sm:rounded-[36px] bg-[#280e12] text-[#fff5e4] flex flex-col justify-between overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/90 backdrop-blur-xs p-0 sm:p-4 overflow-hidden">
+      <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-auto sm:rounded-[36px] bg-[#280e12] text-[#fff5e4] flex flex-col justify-between overflow-hidden shadow-2xl">
         {/* Top Dashed Photo Slot Background (Screen 01) */}
-        <div className="p-3 pb-0">
+        <div className="p-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:pt-3 pb-0 shrink-0">
           <PhotoPlaceholder
             dark
             rounded="rounded-[26px]"
-            className="w-full h-44 sm:h-48 flex flex-col justify-between p-4"
+            className="w-full h-40 sm:h-48 flex flex-col justify-between p-4"
           >
             {/* Top Bar inside Hero Slot: Torqu Logo only (no language switcher) */}
             <div className="flex items-center justify-between w-full z-10">
@@ -68,7 +68,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         </div>
 
         {/* Center Typography & Value Props (matching Screen 01) */}
-        <div className="px-6 pt-3 pb-4 flex-1 flex flex-col justify-between">
+        <div className="px-6 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-4 flex-1 min-h-0 flex flex-col justify-between">
           <div>
             <p className="text-[10px] font-mono tracking-widest uppercase text-[#caa77b] mb-1.5">
               МОБИЛЬНЫЙ МАРКЕТПЛЕЙС СКОТА
@@ -81,7 +81,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               базара
             </h1>
 
-            <ul className="mt-3.5 space-y-2 text-xs text-[#fff5e4]/90">
+            <ul className="mt-3 space-y-2 text-xs text-[#fff5e4]/90">
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-[#caa77b] shrink-0" />
                 <span>Без посредников: напрямую от фермера</span>
@@ -98,13 +98,13 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
           </div>
 
           {/* Bottom Auth Form & Role Selector */}
-          <div className="space-y-2 pt-3">
+          <div className="space-y-2 pt-3 shrink-0">
             {/* Explicit Account Role Selector (Buyer vs Seller) */}
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#661a21]/65">
               <button
                 type="button"
                 onClick={() => setSelectedRole("buyer")}
-                className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`py-2 px-3 rounded-xl text-xs font-semibold active:scale-[0.98] transition-all cursor-pointer ${
                   selectedRole === "buyer"
                     ? "bg-[#fff5e4] text-[#280e12]"
                     : "text-[#fff5e4]/80 hover:text-[#fff5e4]"
@@ -115,7 +115,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedRole("seller")}
-                className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`py-2 px-3 rounded-xl text-xs font-semibold active:scale-[0.98] transition-all cursor-pointer ${
                   selectedRole === "seller"
                     ? "bg-[#caa77b] text-[#280e12]"
                     : "text-[#fff5e4]/80 hover:text-[#fff5e4]"
@@ -152,7 +152,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               id="btn-auth-submit"
               type="button"
               onClick={() => completeAuth(selectedRole)}
-              className="w-full py-3.5 px-5 rounded-2xl bg-[#fff5e4] hover:bg-[#caa77b] text-[#280e12] font-bold text-sm flex items-center justify-center gap-1.5 shadow-md active:scale-[0.99] transition-all cursor-pointer"
+              className="w-full py-3.5 px-5 rounded-2xl bg-[#fff5e4] hover:bg-[#caa77b] text-[#280e12] font-bold text-sm flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition-all cursor-pointer"
             >
               <span>
                 {selectedRole === "seller"
@@ -167,7 +167,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               id="btn-auth-farmer"
               type="button"
               onClick={() => completeAuth("seller")}
-              className="w-full py-2.5 px-4 rounded-2xl bg-[#661a21]/45 hover:bg-[#661a21]/70 text-[#fff5e4]/90 font-medium text-xs flex items-center justify-center transition-all cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-2xl bg-[#661a21]/45 hover:bg-[#661a21]/70 text-[#fff5e4]/90 font-medium text-xs flex items-center justify-center active:scale-[0.98] transition-all cursor-pointer"
             >
               Я фермер: хочу продавать скот
             </button>

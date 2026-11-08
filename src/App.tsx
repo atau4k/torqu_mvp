@@ -796,7 +796,7 @@ export default function App() {
                 aria-label="AI-Аксакал"
                 className="flex flex-col items-center justify-center -mt-8 mb-0.5 group cursor-pointer"
               >
-                <div className="w-[58px] h-[58px] rounded-full bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center border-[3.5px] border-white shadow-[0_8px_24px_rgba(102,26,33,0.42)] group-active:scale-95 transition-all">
+                <div className="w-[58px] h-[58px] rounded-full bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center border-[3.5px] border-white shadow-[0_8px_24px_rgba(102,26,33,0.42)] group-active:scale-[0.98] transition-all">
                   <GeminiSparkIcon className="w-7 h-7" />
                 </div>
               </button>

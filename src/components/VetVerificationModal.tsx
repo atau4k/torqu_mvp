@@ -71,15 +71,15 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
-      <div className="relative w-full max-w-[410px] h-screen sm:h-auto sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden px-4 py-4 space-y-3">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
+      <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-auto sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden px-4 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] sm:pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-4 space-y-2.5">
         {/* Top Bar: < Отчёт о проверке */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             aria-label="Назад"
-            className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] transition-all cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] active:scale-[0.98] transition-all cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -89,7 +89,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
         </div>
 
         {/* Maroon Certificate Header Card matching Screen 05 */}
-        <div className="bg-gradient-to-br from-[#661a21] to-[#280e12] text-[#fff5e4] rounded-[24px] p-4 space-y-2.5 shadow-xs">
+        <div className="bg-gradient-to-br from-[#661a21] to-[#280e12] text-[#fff5e4] rounded-[24px] p-4 space-y-2.5 shadow-xs shrink-0">
           <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff5e4]/15 text-[#caa77b] text-[10px] font-bold uppercase tracking-wider">
             <Check className="w-3 h-3 stroke-[2.5]" />
             <span>ПРОВЕРЕНО</span>
@@ -131,7 +131,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
         </div>
 
         {/* 5 Verification Rows in Borderless Reddish-Beige Cards (#f5e6e0) */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 overflow-y-auto scrollbar-none min-h-0">
           {checklistRows.map((row, idx) => (
             <div
               key={idx}
@@ -161,8 +161,8 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
         </div>
 
         {/* Video Inspection Slot: Pure Dashed Placeholder */}
-        <div className="space-y-1">
-          <PhotoPlaceholder rounded="rounded-2xl" className="w-full h-20" />
+        <div className="space-y-1 shrink-0">
+          <PhotoPlaceholder rounded="rounded-2xl" className="w-full h-18 sm:h-20" />
           <div className="flex items-center justify-between px-1 text-[10px] text-[#91653d]">
             <span>Видео осмотра · 1:24</span>
             <span className="font-mono">{reportNum}</span>
@@ -170,7 +170,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
         </div>
 
         {pdfNotice && (
-          <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2 text-xs text-[#280e12] flex items-center justify-between">
+          <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2 text-xs text-[#280e12] flex items-center justify-between shrink-0">
             <span>Отчёт {reportNum} ({inspectorName}) сформирован в PDF.</span>
             <button
               type="button"
@@ -183,11 +183,11 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
         )}
 
         {/* Bottom Bar: [ PDF ]  [ Перейти к покупке ] */}
-        <div className="pt-1 flex items-center gap-2.5">
+        <div className="pt-1 flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setPdfNotice(true)}
-            className="px-4 py-3 rounded-2xl bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0"
+            className="px-4 py-3 rounded-2xl bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer shrink-0"
           >
             <FileText className="w-4 h-4 text-[#661a21]" />
             <span>PDF</span>
@@ -201,7 +201,7 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
                 onBuyLivestock(livestock);
               }
             }}
-            className="flex-1 py-3 px-5 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-xs sm:text-sm flex items-center justify-center shadow-sm active:scale-95 transition-all cursor-pointer"
+            className="flex-1 py-3 px-5 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-xs sm:text-sm flex items-center justify-center shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             Перейти к покупке
           </button>

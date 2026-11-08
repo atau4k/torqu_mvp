@@ -270,7 +270,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
             id="btn-farmer-add-lot"
             type="button"
             onClick={onOpenAddModal}
-            className="pointer-events-auto inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#661a21] hover:bg-[#280e12] text-white font-bold text-xs sm:text-sm shadow-[0_8px_24px_rgba(102,26,33,0.32)] active:scale-95 transition-all cursor-pointer"
+            className="pointer-events-auto inline-flex items-center gap-2 px-5 py-3.5 rounded-full bg-[#661a21] hover:bg-[#280e12] text-white font-bold text-xs sm:text-sm shadow-[0_8px_24px_rgba(102,26,33,0.32)] active:scale-[0.98] transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Добавить лот</span>
@@ -285,7 +285,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
           onClick={() => setSelectedRequest(null)}
         >
           <div
-            className="w-full max-w-[410px] bg-white rounded-t-[32px] sm:rounded-[32px] p-5 space-y-3.5 shadow-2xl overflow-hidden"
+            className="w-full max-w-[410px] max-h-[94dvh] bg-white rounded-t-[32px] sm:rounded-[32px] px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 shadow-2xl overflow-y-auto scrollbar-none"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
