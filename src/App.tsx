@@ -716,166 +716,265 @@ export default function App() {
         )}
       </main>
 
-      {/* Bottom Navigation Bar (Raised above iOS Home Indicator bar) */}
+      {/* Bottom Navigation Bar */}
       <nav
         aria-label="Нижняя навигация"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md pt-2 px-3 pb-[calc(1.35rem+env(safe-area-inset-bottom,0px))] sm:pb-3 shadow-[0_-4px_18px_rgba(40,14,18,0.06)]"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md pt-2.5 px-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))] sm:pb-2.5 shadow-[0_-4px_20px_rgba(40,14,18,0.06)]"
       >
         <div
-          className={`max-w-[440px] mx-auto grid items-center ${
+          className={`max-w-[440px] mx-auto grid items-end ${
             userRole === "buyer" ? "grid-cols-5" : "grid-cols-4"
           }`}
         >
           {userRole === "buyer" ? (
             /* Buyer 5-Tab Bar: Каталог (+Избранное), Заказы, [✦ AI-Аксакал], Чаты, Профиль */
             <>
-              <button
-                id="nav-btn-catalog"
-                type="button"
-                onClick={() => setActiveTab("catalog")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "catalog" || activeTab === "home" || activeTab === "market"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <LayoutGrid className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Каталог
-                </span>
-              </button>
+              {(() => {
+                const isCatalogActive =
+                  activeTab === "catalog" ||
+                  activeTab === "home" ||
+                  activeTab === "market";
+                return (
+                  <button
+                    id="nav-btn-catalog"
+                    type="button"
+                    onClick={() => setActiveTab("catalog")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all cursor-pointer ${
+                      isCatalogActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <LayoutGrid
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isCatalogActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isCatalogActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Каталог
+                    </span>
+                  </button>
+                );
+              })()}
 
-              <button
-                id="nav-btn-orders"
-                type="button"
-                onClick={() => setActiveTab("orders")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "orders"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <ClipboardList className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Заказы
-                </span>
-              </button>
+              {(() => {
+                const isOrdersActive = activeTab === "orders";
+                return (
+                  <button
+                    id="nav-btn-orders"
+                    type="button"
+                    onClick={() => setActiveTab("orders")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all cursor-pointer ${
+                      isOrdersActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <Package
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isOrdersActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isOrdersActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Заказы
+                    </span>
+                  </button>
+                );
+              })()}
 
-              {/* Center Maroon Circle with Gemini 4-point Star -> Opens Screen 08 (AI-Аксакал) */}
+              {/* Center Protruding Maroon Circle with Gemini 4-point Star -> Opens Screen 08 (AI-Аксакал) */}
               <button
                 id="nav-btn-aksakal-center"
                 type="button"
                 onClick={() => handleOpenChat()}
                 aria-label="AI-Аксакал"
-                className="flex flex-col items-center justify-center -mt-4 group cursor-pointer"
+                className="flex flex-col items-center justify-center -mt-8 mb-0.5 group cursor-pointer"
               >
-                <div className="w-12 h-12 rounded-full bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center shadow-md border-2 border-[#fff5e4] group-active:scale-95 transition-all">
-                  <GeminiSparkIcon className="w-6 h-6" />
+                <div className="w-[58px] h-[58px] rounded-full bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center border-[3.5px] border-white shadow-[0_8px_24px_rgba(102,26,33,0.42)] group-active:scale-95 transition-all">
+                  <GeminiSparkIcon className="w-7 h-7" />
                 </div>
               </button>
 
               {/* Right of Center: Seller Chats ("Чаты с продавцами") */}
-              <button
-                id="nav-btn-chats"
-                type="button"
-                onClick={() => setActiveTab("chats")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors relative cursor-pointer ${
-                  activeTab === "chats"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <MessageCircle className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Чаты
-                </span>
-                {unreadSellerCount > 0 && (
-                  <span className="absolute top-0.5 right-1/4 w-2 h-2 rounded-full bg-[#a13949]" />
-                )}
-              </button>
+              {(() => {
+                const isChatsActive = activeTab === "chats";
+                return (
+                  <button
+                    id="nav-btn-chats"
+                    type="button"
+                    onClick={() => setActiveTab("chats")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all relative cursor-pointer ${
+                      isChatsActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <MessageCircle
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isChatsActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isChatsActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Чаты
+                    </span>
+                    {unreadSellerCount > 0 && (
+                      <span className="absolute top-1 right-1/4 w-2 h-2 rounded-full bg-[#a13949]" />
+                    )}
+                  </button>
+                );
+              })()}
 
-              <button
-                id="nav-btn-profile"
-                type="button"
-                onClick={() => setActiveTab("profile")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "profile"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <User className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Профиль
-                </span>
-              </button>
+              {(() => {
+                const isProfileActive = activeTab === "profile";
+                return (
+                  <button
+                    id="nav-btn-profile"
+                    type="button"
+                    onClick={() => setActiveTab("profile")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all cursor-pointer ${
+                      isProfileActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <User
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isProfileActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isProfileActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Профиль
+                    </span>
+                  </button>
+                );
+              })()}
             </>
           ) : (
             /* Seller / Farmer 4-Tab Bar (Evenly aligned 4 columns: Главная, Лоты, Заказы, Профиль) */
             <>
-              <button
-                id="nav-btn-farmer-dash"
-                type="button"
-                onClick={() => setActiveTab("farmer_dashboard")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "farmer_dashboard"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <Home className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Главная
-                </span>
-              </button>
+              {(() => {
+                const isDashActive = activeTab === "farmer_dashboard";
+                return (
+                  <button
+                    id="nav-btn-farmer-dash"
+                    type="button"
+                    onClick={() => setActiveTab("farmer_dashboard")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all cursor-pointer ${
+                      isDashActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <Home
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isDashActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isDashActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Главная
+                    </span>
+                  </button>
+                );
+              })()}
 
-              <button
-                id="nav-btn-farmer-lots"
-                type="button"
-                onClick={() => setActiveTab("farmer_livestock")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "farmer_livestock"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <List className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Лоты
-                </span>
-              </button>
+              {(() => {
+                const isLotsActive = activeTab === "farmer_livestock";
+                return (
+                  <button
+                    id="nav-btn-farmer-lots"
+                    type="button"
+                    onClick={() => setActiveTab("farmer_livestock")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all cursor-pointer ${
+                      isLotsActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <List
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isLotsActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isLotsActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Лоты
+                    </span>
+                  </button>
+                );
+              })()}
 
-              <button
-                id="nav-btn-farmer-orders"
-                type="button"
-                onClick={() => setActiveTab("farmer_orders")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "farmer_orders"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <Package className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Заказы
-                </span>
-              </button>
+              {(() => {
+                const isFarmerOrdersActive = activeTab === "farmer_orders";
+                return (
+                  <button
+                    id="nav-btn-farmer-orders"
+                    type="button"
+                    onClick={() => setActiveTab("farmer_orders")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all cursor-pointer ${
+                      isFarmerOrdersActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <Package
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isFarmerOrdersActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isFarmerOrdersActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Заказы
+                    </span>
+                  </button>
+                );
+              })()}
 
-              <button
-                id="nav-btn-farmer-profile"
-                type="button"
-                onClick={() => setActiveTab("profile")}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "profile"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <User className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Профиль
-                </span>
-              </button>
+              {(() => {
+                const isFarmerProfileActive = activeTab === "profile";
+                return (
+                  <button
+                    id="nav-btn-farmer-profile"
+                    type="button"
+                    onClick={() => setActiveTab("profile")}
+                    className={`flex flex-col items-center justify-center pt-1 pb-0.5 rounded-xl transition-all cursor-pointer ${
+                      isFarmerProfileActive
+                        ? "text-[#661a21]"
+                        : "text-[#661a21]/75 hover:text-[#661a21]"
+                    }`}
+                  >
+                    <User
+                      className="w-[23px] h-[23px]"
+                      strokeWidth={isFarmerProfileActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10.5px] mt-1 leading-none ${
+                        isFarmerProfileActive ? "font-extrabold" : "font-normal"
+                      }`}
+                    >
+                      Профиль
+                    </span>
+                  </button>
+                );
+              })()}
             </>
           )}
         </div>
