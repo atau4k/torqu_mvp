@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Language, Livestock } from "../types";
-import { TRANSLATIONS, REGIONS } from "../data/culturalData";
-import { X, Plus, Upload, CheckCircle2 } from "lucide-react";
+import { Livestock, Language } from "../types";
+import { PhotoPlaceholder } from "./BrandAssets";
+import { ChevronLeft, ChevronRight, ShieldCheck, Zap } from "lucide-react";
 
 interface AddLivestockModalProps {
   isOpen: boolean;
@@ -10,251 +10,318 @@ interface AddLivestockModalProps {
   onLivestockAdded: (item: Livestock) => void;
 }
 
+/**
+ * Screen 10 · Новый лот ("Фото и видео")
+ * - Fits cleanly without vertical or horizontal scroll
+ * - Borderless warm reddish-beige panels (#f5e6e0)
+ * - 2x2 grid of pure dashed PhotoPlaceholders
+ */
 export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
   isOpen,
   onClose,
-  language,
   onLivestockAdded,
 }) => {
-  const t = TRANSLATIONS[language];
-
-  const [titleKy, setTitleKy] = useState("Ала-Тоо семиз букасы (3 жаш)");
-  const [category, setCategory] = useState<"bulls" | "cows" | "sheep" | "horses">("bulls");
-  const [breed, setBreed] = useState("Ала-Тоо тукуму");
-  const [liveWeightKg, setLiveWeightKg] = useState(195);
-  const [priceKgs, setPriceKgs] = useState(145000);
-  const [region, setRegion] = useState("Chuy");
-  const [location, setLocation] = useState("Чүй облусу, Кант ш.");
-  const [vetCertificateNumber, setVetCertificateNumber] = useState("KG-VET-2026-91104");
-  const [imageUrl, setImageUrl] = useState(
-    "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=600&q=80"
-  );
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [step, setStep] = useState<3 | 4>(3);
+  const [torquInspect, setTorquInspect] = useState(true);
+  const [title, setTitle] = useState("Жеребец, 4 года");
+  const [category, setCategory] = useState<Livestock["category"]>("horses");
+  const [breed, setBreed] = useState("Кыргызская порода");
+  const [weightKg, setWeightKg] = useState(420);
+  const [priceKgs, setPriceKgs] = useState(185000);
+  const [region, setRegion] = useState("Иссык-Куль · Чолпон-Ата");
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    const cleanMeatKg = Math.round(liveWeightKg * 0.58);
-    const newAnimal: Livestock = {
+  const handlePublish = () => {
+    const newItem: Livestock = {
       id: "live-" + Date.now(),
-      title: titleKy,
-      titleKy,
       category,
+      title,
+      titleRu: title,
+      titleKy: title,
       breed,
-      liveWeightKg,
-      cleanMeatKg,
-      priceKgs,
-      region,
-      regionKy: REGIONS.find((r) => r.id === region)?.nameKy || region,
-      location,
-      imageUrl,
-      verified: true,
-      vetCertificateNumber,
-      vetInspector: "КР Ветинспекция, Садыков Э.",
-      bodyConditionScore: "8.8 / 10",
-      healthStatus: "Клиникалык жактан таза, ден соолугу чың",
-      age: "3 жаш",
-      ustukanCount: category === "horses" ? 24 : category === "bulls" || category === "cows" ? 14 : 12,
-      eventSuitability: ["Кыз узатуу", "Чоң той", "Куран окутуу"],
+      liveWeightKg: Number(weightKg) || 420,
+      cleanMeatKg: Math.round((Number(weightKg) || 420) * 0.55),
+      ustukanCount: 24,
+      priceKgs: Number(priceKgs) || 185000,
+      region: "Issyk-Kul",
+      regionRu: "Иссык-Куль",
+      regionKy: "Ысык-Көл",
+      location: region,
       rating: 4.9,
-      reviewCount: 1,
+      reviewCount: 38,
+      imageUrl: "",
+      age: "4 года",
+      videoCount: 5,
+      verified: torquInspect,
+      healthStatus: "Признаков болезней нет",
+      bodyConditionScore: "9.0 / 10",
+      vetCertificateNumber: "KG-VET-2026-1042",
+      vetInspector: "А. Токтогулов",
+      inspectionDate: "28.10.2026",
+      reportNumber: "№ 1042",
+      deliveryFeeKgs: 6500,
+      vaccines: [
+        { name: "Ветеринарный паспорт", date: "28.10.2026", status: "valid" },
+      ],
       seller: {
-        id: "sel-me",
-        name: "Өмүрбек Асанов",
-        farmName: "«Ала-Тоо Берекеси» КХ",
+        id: "seller-akbulak",
+        name: "Азамат Бектуров",
+        phone: "+996 700 000 000",
+        farmName: "Ферма «Ак-Булак»",
         trustScore: 4.9,
-        dealsCompleted: 34,
-        memberSince: "2024",
-        phone: "+996 555 889 900",
-        badge: "Топ Фермер",
+        dealsCompleted: 38,
+        memberSince: "2026",
+        badge: "Проверено Torqu",
         isVerifiedSupplier: true,
       },
-      vaccines: [
-        { name: "Ящур (FMD)", date: "15.01.2026", status: "valid" },
-        { name: "Сибирская язва", date: "02.02.2026", status: "valid" },
-        { name: "Бруцеллез", date: "18.01.2026", status: "valid" },
-      ],
+      eventSuitability: ["Той", "Куран окутуу"],
     };
 
-    try {
-      const res = await fetch("/api/livestock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newAnimal),
-      });
-      const data = await res.json();
-      if (data.success && data.livestock) {
-        onLivestockAdded(data.livestock);
-      } else {
-        onLivestockAdded(newAnimal);
-      }
-    } catch {
-      onLivestockAdded(newAnimal);
-    } finally {
-      setIsSubmitting(false);
-      onClose();
-    }
+    onLivestockAdded(newItem);
+    onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs">
-      <div className="relative w-full max-w-lg max-h-[92vh] bg-[#FAF7F2] rounded-3xl shadow-2xl flex flex-col border border-[#8B1E1E]/30 overflow-hidden">
-        {/* Header */}
-        <div className="bg-[#8B1E1E] text-white p-4 flex items-center justify-between">
-          <div>
-            <h3 className="font-bold text-base font-['Cinzel',serif]">
-              {language === "ky" ? "Жаңы мал кошуу (Сатуучу)" : "Добавить скот (Продавец)"}
-            </h3>
-            <p className="text-[11px] text-white/80">
-              {language === "ky"
-                ? "Ветеринардык тастыктамасы бар малды базарга жайгаштыруу"
-                : "Публикация скота с проверенным ветеринарным паспортом"}
-            </p>
-          </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
+      <div className="relative w-full max-w-[410px] h-screen sm:h-auto sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden px-5 py-4 space-y-3.5">
+        {/* Top Step Bar matching Screen 10 */}
+        <div className="flex items-center justify-between">
           <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-white/80 hover:text-white"
+            type="button"
+            onClick={() => (step === 4 ? setStep(3) : onClose())}
+            className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <ChevronLeft className="w-5 h-5" />
           </button>
+
+          <div className="flex items-center gap-1.5 flex-1 max-w-[180px] mx-3">
+            <span className="h-1 flex-1 rounded-full bg-[#661a21]" />
+            <span className="h-1 flex-1 rounded-full bg-[#661a21]" />
+            <span className="h-1 flex-1 rounded-full bg-[#661a21]" />
+            <span
+              className={`h-1 flex-1 rounded-full ${
+                step === 4 ? "bg-[#661a21]" : "bg-[#f5e6e0]"
+              }`}
+            />
+          </div>
+
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#91653d] tabular-nums">
+            ШАГ {step} / 4
+          </span>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
-          <div>
-            <label className="block font-semibold text-[#4A453E] mb-1">
-              {language === "ky" ? "Аталышы" : "Название лота"}
-            </label>
-            <input
-              type="text"
-              value={titleKy}
-              onChange={(e) => setTitleKy(e.target.value)}
-              required
-              className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs"
-            />
-          </div>
+        {/* Content Body (No Scroll) */}
+        <div className="space-y-3">
+          {step === 3 ? (
+            <>
+              <div>
+                <h2 className="text-xl font-extrabold text-[#280e12]">
+                  Фото и видео
+                </h2>
+                <p className="text-xs text-[#91653d] mt-0.5 leading-relaxed">
+                  Покупатель выбирает глазами. Добавьте минимум 3 фото и короткое видео.
+                </p>
+              </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">
-                {language === "ky" ? "Түрү" : "Категория"}
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as any)}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="bulls">{language === "ky" ? "Бука" : "Бык"}</option>
-                <option value="cows">{language === "ky" ? "Уй" : "Корова"}</option>
-                <option value="sheep">{language === "ky" ? "Кой / Кочкор" : "Баран / Овца"}</option>
-                <option value="horses">{language === "ky" ? "Жылкы" : "Лошадь"}</option>
-              </select>
-            </div>
-            <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">
-                {language === "ky" ? "Тукуму" : "Порода"}
-              </label>
-              <input
-                type="text"
-                value={breed}
-                onChange={(e) => setBreed(e.target.value)}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
+              {/* 2x2 Grid of Pure Dashed Placeholders */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <PhotoPlaceholder
+                    rounded="rounded-[20px]"
+                    className="w-full h-24"
+                  />
+                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
+                    Главное фото
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <PhotoPlaceholder
+                    rounded="rounded-[20px]"
+                    className="w-full h-24"
+                  />
+                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
+                    Фото сбоку
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <PhotoPlaceholder
+                    rounded="rounded-[20px]"
+                    className="w-full h-24"
+                  />
+                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
+                    Добавить фото
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <PhotoPlaceholder
+                    rounded="rounded-[20px]"
+                    className="w-full h-24"
+                  />
+                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
+                    Видео до 30 с
+                  </span>
+                </div>
+              </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">
-                {language === "ky" ? "Тирүүлөй салмак (кг)" : "Живой вес (кг)"}
-              </label>
-              <input
-                type="number"
-                value={liveWeightKg}
-                onChange={(e) => setLiveWeightKg(Number(e.target.value))}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs font-bold"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">
-                {language === "ky" ? "Баасы (KGS)" : "Цена (KGS)"}
-              </label>
-              <input
-                type="number"
-                value={priceKgs}
-                onChange={(e) => setPriceKgs(Number(e.target.value))}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs font-bold text-[#8B1E1E]"
-              />
-            </div>
-          </div>
+              {/* Advice Callout matching Screen 10 (Borderless reddish-beige) */}
+              <div className="bg-[#f5e6e0] rounded-2xl p-3 flex items-start gap-2.5">
+                <Zap className="w-4 h-4 text-[#661a21] shrink-0 mt-0.5" />
+                <p className="text-xs text-[#280e12] leading-relaxed">
+                  Снимите животное сбоку, в полный рост и при дневном свете.
+                  Такие лоты продаются быстрее.
+                </p>
+              </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">
-                {language === "ky" ? "Аймак" : "Регион"}
-              </label>
-              <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs"
-              >
-                {REGIONS.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {language === "ky" ? r.nameKy : r.nameRu}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-semibold text-[#4A453E] mb-1">
-                {language === "ky" ? "Так дареги" : "Точный адрес"}
-              </label>
-              <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
+              {/* Maroon Torqu Inspection Card matching Screen 10 */}
+              <div className="bg-[#661a21] text-[#fff5e4] rounded-[22px] p-3.5 flex items-center justify-between gap-3 shadow-xs">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-5 h-5 text-[#caa77b] shrink-0" />
+                  <div>
+                    <div className="text-xs sm:text-sm font-bold">
+                      Проверка Torqu
+                    </div>
+                    <div className="text-[11px] text-[#caa77b]">
+                      Выезд инспектора: Пт 6 ноя
+                    </div>
+                  </div>
+                </div>
 
-          <div>
-            <label className="block font-semibold text-[#4A453E] mb-1">
-              {language === "ky" ? "КР Вет-паспорт / Тастыктама номери" : "Номер вет-паспорта / сертификата КР"}
-            </label>
-            <input
-              type="text"
-              value={vetCertificateNumber}
-              onChange={(e) => setVetCertificateNumber(e.target.value)}
-              className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs font-mono uppercase"
-            />
-          </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={torquInspect}
+                  onClick={() => setTorquInspect((v) => !v)}
+                  className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
+                    torquInspect ? "bg-[#caa77b]" : "bg-[#280e12]"
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                      torquInspect ? "translate-x-5" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+              </div>
+            </>
+          ) : (
+            /* Step 4: Quick Lot Parameters Confirmation */
+            <div className="space-y-3">
+              <div>
+                <h2 className="text-xl font-extrabold text-[#280e12]">
+                  Параметры лота
+                </h2>
+                <p className="text-xs text-[#91653d] mt-0.5">
+                  Проверьте данные перед публикацией в каталоге Torqu
+                </p>
+              </div>
 
-          <div>
-            <label className="block font-semibold text-[#4A453E] mb-1">
-              {language === "ky" ? "Сүрөт URL" : "Ссылка на фото"}
-            </label>
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs"
-            />
-          </div>
+              <div className="space-y-2.5">
+                <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                  <label className="block text-[9px] font-bold uppercase text-[#91653d]">
+                    Заголовок лота
+                  </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                    <label className="block text-[9px] font-bold uppercase text-[#91653d]">
+                      Вид скота
+                    </label>
+                    <select
+                      value={category}
+                      onChange={(e) =>
+                        setCategory(e.target.value as Livestock["category"])
+                      }
+                      className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none"
+                    >
+                      <option value="horses">Лошади</option>
+                      <option value="bulls">КРС</option>
+                      <option value="sheep">Овцы</option>
+                      <option value="goats">Козы</option>
+                    </select>
+                  </div>
+
+                  <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                    <label className="block text-[9px] font-bold uppercase text-[#91653d]">
+                      Порода
+                    </label>
+                    <input
+                      type="text"
+                      value={breed}
+                      onChange={(e) => setBreed(e.target.value)}
+                      className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                    <label className="block text-[9px] font-bold uppercase text-[#91653d]">
+                      Живой вес (кг)
+                    </label>
+                    <input
+                      type="number"
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(Number(e.target.value))}
+                      className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
+                    />
+                  </div>
+
+                  <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                    <label className="block text-[9px] font-bold uppercase text-[#91653d]">
+                      Цена (сом)
+                    </label>
+                    <input
+                      type="number"
+                      value={priceKgs}
+                      onChange={(e) => setPriceKgs(Number(e.target.value))}
+                      className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                  <label className="block text-[9px] font-bold uppercase text-[#91653d]">
+                    Регион и адрес фермы
+                  </label>
+                  <input
+                    type="text"
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value)}
+                    className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Bar matching Screen 10: [ Назад ]  [ Далее > ] */}
+        <div className="pt-1 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => (step === 4 ? setStep(3) : onClose())}
+            className="px-6 py-3 rounded-2xl bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs sm:text-sm transition-all cursor-pointer"
+          >
+            Назад
+          </button>
 
           <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-3 rounded-xl bg-[#8B1E1E] hover:bg-[#781717] text-white font-bold text-xs shadow-md mt-2"
+            type="button"
+            onClick={() => (step === 3 ? setStep(4) : handlePublish())}
+            className="flex-1 py-3 px-5 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
           >
-            {isSubmitting
-              ? (language === "ky" ? "Сакталууда..." : "Сохранение...")
-              : (language === "ky" ? "Базарга жарыялоо" : "Опубликовать на маркете")}
+            <span>{step === 3 ? "Далее" : "Опубликовать лот"}</span>
+            <ChevronRight className="w-4 h-4" />
           </button>
-        </form>
+        </div>
       </div>
     </div>
   );

@@ -1,435 +1,267 @@
 import React, { useState } from "react";
 import { Livestock, Language } from "../types";
-import { TRANSLATIONS } from "../data/culturalData";
+import { PhotoPlaceholder } from "./BrandAssets";
 import {
-  X,
-  ShieldCheck,
-  Star,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
   MapPin,
-  Scale,
-  Calendar,
-  Phone,
-  CheckCircle2,
-  QrCode,
-  Award,
-  Sparkles,
-  ShoppingBag,
+  ShieldCheck,
+  Check,
+  Star,
+  MessageSquare,
 } from "lucide-react";
-import { KyrgyzOrnament } from "./KyrgyzOrnament";
 
 interface LivestockDetailModalProps {
   livestock: Livestock | null;
   onClose: () => void;
   language: Language;
-  onOpenCheckout: (livestock: Livestock) => void;
-  onVerifyCertificate: (certNum: string) => void;
+  onBuyLivestock?: (item: Livestock) => void;
+  onVerifyCertificate: (certNumber: string, item?: Livestock) => void;
+  onOpenSellerChat?: (item: Livestock) => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: (id: string) => void;
 }
 
+/**
+ * Screen 04 · Карточка лота
+ * - Compact layout fitting cleanly without internal scroll
+ * - Borderless warm reddish-beige panels (#f5e6e0)
+ * - "Купить >" creates an order and navigates to Orders tab
+ * - Message icon next to farm opens chat with seller
+ */
 export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
   livestock,
   onClose,
-  language,
-  onOpenCheckout,
+  onBuyLivestock,
   onVerifyCertificate,
+  onOpenSellerChat,
+  isFavorite = false,
+  onToggleFavorite,
 }) => {
-  const t = TRANSLATIONS[language];
-  const [activeTab, setActiveTab] = useState<"passport" | "expert" | "seller" | "reviews">("passport");
+  const [slideIndex, setSlideIndex] = useState(0);
 
   if (!livestock) return null;
 
+  const displayTitle = livestock.titleRu || livestock.title;
+  const deliveryFee = livestock.deliveryFeeKgs ?? 6500;
+  const totalWithDelivery = livestock.priceKgs + deliveryFee;
+
+  const initials = livestock.seller.farmName
+    .replace(/[«»"']/g, "")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
+  const shortBreed =
+    livestock.breed.length > 10
+      ? livestock.breed.split(" ")[0]
+      : livestock.breed;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg max-h-[92vh] bg-[#FAF7F2] rounded-3xl shadow-2xl flex flex-col border border-[#8B1E1E]/30 overflow-hidden">
-        {/* Top Header with Back/Close */}
-        <div className="relative h-56 w-full bg-[#1E1B18] overflow-hidden flex-shrink-0">
-          <img
-            src={livestock.imageUrl}
-            alt={livestock.title}
-            className="w-full h-full object-cover opacity-95"
-          />
-
-          <button
-            id="btn-close-detail-modal"
-            onClick={onClose}
-            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70 backdrop-blur-xs transition-all z-10"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          {/* Badges on photo */}
-          <div className="absolute top-3 left-3 flex items-center gap-1.5">
-            {livestock.verified && (
-              <span className="bg-emerald-600/90 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
-                <CheckCircle2 className="w-3 h-3" />
-                <span>{t.verifiedBadge}</span>
-              </span>
-            )}
-            <span className="bg-black/60 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-full">
-              {livestock.breed}
-            </span>
-          </div>
-
-          <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between text-white">
-            <div>
-              <span className="text-[11px] bg-[#8B1E1E] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-                {livestock.category === "bulls"
-                  ? language === "ky" ? "Бука" : "Бык"
-                  : livestock.category === "cows"
-                  ? language === "ky" ? "Уй" : "Корова"
-                  : livestock.category === "sheep"
-                  ? language === "ky" ? "Кой" : "Баран"
-                  : language === "ky" ? "Жылкы" : "Лошадь"}
-              </span>
-              <h2 className="text-base sm:text-lg font-bold text-white mt-1 drop-shadow-md line-clamp-1">
-                {language === "ky" ? livestock.titleKy : (livestock.titleRu || livestock.title)}
-              </h2>
-            </div>
-            <div className="text-right flex-shrink-0">
-              <span className="text-lg sm:text-xl font-black text-[#F59E0B] drop-shadow-md whitespace-nowrap">
-                {livestock.priceKgs.toLocaleString()} KGS
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick specs bar */}
-        <div className="bg-[#FAF7F2] px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#E5DFD5] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1 text-[#6B655D] truncate">
-            <MapPin className="w-3.5 h-3.5 text-[#8B1E1E] flex-shrink-0" />
-            <span className="truncate">
-              {language === "ky" ? livestock.location : (livestock.regionRu || livestock.location)}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 text-[#D97706] font-bold flex-shrink-0">
-            <Star className="w-3.5 h-3.5 fill-[#D97706]" />
-            <span>{livestock.rating}</span>
-            <span className="text-[#888177] font-normal">
-              ({livestock.reviewCount} {language === "ky" ? "пикир" : "отзывов"})
-            </span>
-          </div>
-        </div>
-
-        {/* 4 Tabs Navigation */}
-        <div className="bg-[#F5EFEB] border-b border-[#E5DFD5] px-3 flex gap-1 text-xs font-semibold overflow-x-auto scrollbar-none">
-          <button
-            id="tab-passport"
-            onClick={() => setActiveTab("passport")}
-            className={`py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === "passport"
-                ? "border-[#8B1E1E] text-[#8B1E1E] font-bold bg-[#FAF7F2]"
-                : "border-transparent text-[#6B655D] hover:text-[#1E1B18]"
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{t.digitalPassport}</span>
-          </button>
-
-          <button
-            id="tab-expert"
-            onClick={() => setActiveTab("expert")}
-            className={`py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === "expert"
-                ? "border-[#8B1E1E] text-[#8B1E1E] font-bold bg-[#FAF7F2]"
-                : "border-transparent text-[#6B655D] hover:text-[#1E1B18]"
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t.expertReport}</span>
-          </button>
-
-          <button
-            id="tab-seller"
-            onClick={() => setActiveTab("seller")}
-            className={`py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === "seller"
-                ? "border-[#8B1E1E] text-[#8B1E1E] font-bold bg-[#FAF7F2]"
-                : "border-transparent text-[#6B655D] hover:text-[#1E1B18]"
-            }`}
-          >
-            <Award className="w-3.5 h-3.5" />
-            <span>{t.trustedSeller}</span>
-          </button>
-
-          <button
-            id="tab-reviews"
-            onClick={() => setActiveTab("reviews")}
-            className={`py-2.5 px-3 border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === "reviews"
-                ? "border-[#8B1E1E] text-[#8B1E1E] font-bold bg-[#FAF7F2]"
-                : "border-transparent text-[#6B655D] hover:text-[#1E1B18]"
-            }`}
-          >
-            <Star className="w-3.5 h-3.5" />
-            <span>{t.reviews}</span>
-          </button>
-        </div>
-
-        {/* Tab Content Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs text-[#1E1B18] bg-[#FAF7F2]">
-          {/* 1. DIGITAL PASSPORT */}
-          {activeTab === "passport" && (
-            <div className="space-y-3">
-              {/* Official Seal / Registration banner */}
-              <div className="p-3 bg-white rounded-xl border border-[#E5DFD5] shadow-xs flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-[10px] text-[#888177] block font-mono">
-                    КР ВЕТ-РЕЕСТР №
-                  </span>
-                  <strong className="text-sm font-bold text-[#8B1E1E] font-mono">
-                    {livestock.vetCertificateNumber}
-                  </strong>
-                  <p className="text-[10px] text-[#6B655D] mt-0.5">
-                    Инспектор: {livestock.vetInspector}
-                  </p>
-                </div>
-                <div className="flex flex-col items-center">
-                  <div className="w-12 h-12 bg-[#FAF7F2] border border-[#D5CEC2] rounded-lg p-1 flex items-center justify-center">
-                    <QrCode className="w-10 h-10 text-[#8B1E1E]" />
-                  </div>
-                  <button
-                    onClick={() => onVerifyCertificate(livestock.vetCertificateNumber)}
-                    className="text-[9px] font-bold text-[#8B1E1E] underline mt-0.5"
-                  >
-                    Текшерүү
-                  </button>
-                </div>
-              </div>
-
-              {/* Passport Specs Grid */}
-              <div className="grid grid-cols-2 gap-2">
-                <div className="p-2.5 bg-white rounded-xl border border-[#E5DFD5]">
-                  <span className="text-[10px] text-[#888177] block">{t.healthStatus}</span>
-                  <span className="font-bold text-emerald-700 text-xs">
-                    {livestock.healthStatus}
-                  </span>
-                </div>
-                <div className="p-2.5 bg-white rounded-xl border border-[#E5DFD5]">
-                  <span className="text-[10px] text-[#888177] block">{t.bodyCondition}</span>
-                  <span className="font-bold text-[#8B1E1E] text-xs">
-                    {livestock.bodyConditionScore}
-                  </span>
-                </div>
-                <div className="p-2.5 bg-white rounded-xl border border-[#E5DFD5]">
-                  <span className="text-[10px] text-[#888177] block">{t.ustukanSuitability}</span>
-                  <span className="font-bold text-[#1E1B18] text-xs">
-                    {livestock.ustukanCount} устукан (Баш, жамбаш, жиликтер)
-                  </span>
-                </div>
-                <div className="p-2.5 bg-white rounded-xl border border-[#E5DFD5]">
-                  <span className="text-[10px] text-[#888177] block">{t.age}</span>
-                  <span className="font-bold text-[#1E1B18] text-xs">{livestock.age}</span>
-                </div>
-              </div>
-
-              {/* Vaccine Records */}
-              <div className="bg-white rounded-xl p-3 border border-[#E5DFD5] space-y-2">
-                <h4 className="font-bold text-xs text-[#1E1B18] flex items-center gap-1.5 border-b border-[#F0EAE1] pb-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Милдеттүү эмдөөлөр жана кан анализдери (КР Санитардык талаптары)</span>
-                </h4>
-                <div className="space-y-1.5">
-                  {livestock.vaccines.map((v, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between text-[11px] py-1 border-b border-[#F5EFEB] last:border-none"
-                    >
-                      <span className="font-medium text-[#4A453E]">{v.name}</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[#888177]">{v.date}</span>
-                        <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 text-[9px] font-bold rounded">
-                          Валиддүү
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 2. EXPERT REPORT */}
-          {activeTab === "expert" && (
-            <div className="space-y-3">
-              <div className="p-3 bg-white rounded-xl border border-[#E5DFD5] space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-xs text-[#8B1E1E]">
-                    Көз карандысыз эксперттин баалоосу
-                  </h4>
-                  <span className="text-[10px] text-[#888177]">
-                    Текшерилген күн: 15.02.2026
-                  </span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-[#4A453E]">
-                  Бул мал клиникалык кароодон жана өлчөөдөн толук өттү. Эт жана майдын катышы
-                  идеалдуу (58% таза эт чыгышы). Устукандардын түзүлүшү туура, сөөгү сыртынан
-                  сынбаган, тиштери толук, аш жана тойлордо сыйлуу меймандарга тартууга толук
-                  жооп берет.
-                </p>
-
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#F0EAE1] text-[11px]">
-                  <div>
-                    <span className="text-[#888177] block text-[10px]">Таза эт чыгышы:</span>
-                    <strong className="text-emerald-700 font-bold">
-                      ~{livestock.cleanMeatKg} кг
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-[#888177] block text-[10px]">Май катмары:</span>
-                    <strong className="text-[#8B1E1E] font-bold">Ортодон жогору (Семиз)</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#888177] block text-[10px]">Тоют чөйрөсү:</span>
-                    <strong className="text-[#1E1B18] font-bold">Табигый тоо жайлоосу</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#888177] block text-[10px]">Ылайыктуу иш-чара:</span>
-                    <strong className="text-[#D97706] font-bold">
-                      {livestock.eventSuitability.join(", ")}
-                    </strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 3. TRUSTED SELLER */}
-          {activeTab === "seller" && (
-            <div className="space-y-3">
-              <div className="p-3.5 bg-white rounded-xl border border-[#E5DFD5] space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="font-bold text-sm text-[#1E1B18]">
-                      {livestock.seller.name}
-                    </h4>
-                    <p className="text-[11px] text-[#6B655D]">{livestock.seller.farmName}</p>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] bg-[#D97706]/15 text-[#D97706] font-bold px-2 py-0.5 rounded-full">
-                      {livestock.seller.badge}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Rating Scale Breakdown */}
-                <div className="bg-[#FAF7F2] p-3 rounded-xl border border-[#E5DFD5] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-[#1E1B18]">Ишеним индекси:</span>
-                    <span className="text-sm font-extrabold text-[#8B1E1E]">
-                      {livestock.seller.trustScore} / 5.0 ★
-                    </span>
-                  </div>
-
-                  {/* Progress bars */}
-                  <div className="space-y-1.5 text-[10px]">
-                    <div>
-                      <div className="flex justify-between text-[#4A453E] mb-0.5">
-                        <span>Салмактын тактыгы (Весы)</span>
-                        <span className="font-bold">99%</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-[#E5DFD5] rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-600 rounded-full w-[99%]" />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-[#4A453E] mb-0.5">
-                        <span>Ветеринардык тазалыгы</span>
-                        <span className="font-bold">100%</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-[#E5DFD5] rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-600 rounded-full w-[100%]" />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-[#4A453E] mb-0.5">
-                        <span>Жеткирүү ылдамдыгы</span>
-                        <span className="font-bold">98%</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-[#E5DFD5] rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-600 rounded-full w-[98%]" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex justify-between text-[11px] text-[#6B655D] pt-1">
-                  <span>Ийгиликтүү бүткөн соода: <strong>{livestock.seller.dealsCompleted} мал</strong></span>
-                  <span>Платформада: <strong>{livestock.seller.memberSince}-жылдан бери</strong></span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 4. REVIEWS */}
-          {activeTab === "reviews" && (
-            <div className="space-y-2.5">
-              <div className="p-3 bg-white rounded-xl border border-[#E5DFD5] space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#1E1B18]">Канатбек У.</span>
-                  <div className="flex text-amber-500">
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                  </div>
-                </div>
-                <p className="text-[11px] text-[#4A453E]">
-                  «Кыз узатуу тоюна алдык. Сокулуктан Бишкекке чейин жиликтеп таза эт кылып
-                  жеткирип беришти. Устукандар толук чыкты, кудалар аябай ыраазы болушту!»
-                </p>
-                <span className="text-[9px] text-[#888177]">2026-жыл, 20-февраль • Кыз узатуу</span>
-              </div>
-
-              <div className="p-3 bg-white rounded-xl border border-[#E5DFD5] space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-[#1E1B18]">Эрмек Т.</span>
-                  <div className="flex text-amber-500">
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                    <Star className="w-3 h-3 fill-amber-400" />
-                  </div>
-                </div>
-                <p className="text-[11px] text-[#4A453E]">
-                  «Арашан кочкорун алганбыз. Вет-сертификаты QR менен текшерилди, бардык
-                  прививкалары ордунда экен. Базардагыдай талашып-тартышпай, тынч алдык.»
-                </p>
-                <span className="text-[9px] text-[#888177]">2026-жыл, 12-февраль • Куран окутуу</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Sticky Action Footer */}
-        <div className="p-3.5 bg-white border-t border-[#E5DFD5] flex items-center justify-between gap-3 shadow-lg">
-          <div>
-            <span className="text-[10px] text-[#888177] block">
-              {language === "ky" ? "Толук баасы:" : "Итоговая цена:"}
-            </span>
-            <span className="text-lg sm:text-xl font-black text-[#8B1E1E]">
-              {livestock.priceKgs.toLocaleString()} KGS
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <a
-              href={`tel:${livestock.seller.phone}`}
-              className="px-3 py-2.5 rounded-xl bg-[#FAF7F2] hover:bg-[#EFE9DF] text-[#1E1B18] font-semibold text-xs border border-[#D5CEC2] flex items-center gap-1.5 transition-all"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#280e12]/70 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
+      <div className="relative w-full max-w-[410px] h-screen sm:h-auto sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
+        {/* Top Hero Dashed Photo Slot (Screen 04) */}
+        <PhotoPlaceholder
+          rounded="rounded-none"
+          className="w-full h-56 sm:h-60 flex flex-col justify-between p-4 shrink-0"
+        >
+          {/* Top Navigation inside Hero: Back (<) and Favorite (♥) */}
+          <div className="flex items-center justify-between w-full">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Назад"
+              className="w-10 h-10 rounded-full bg-[#fff5e4]/95 text-[#280e12] flex items-center justify-center shadow-xs hover:bg-white transition-all cursor-pointer"
             >
-              <Phone className="w-3.5 h-3.5 text-[#8B1E1E]" />
-              <span className="hidden sm:inline">{t.contactSeller}</span>
-            </a>
+              <ChevronLeft className="w-5 h-5" />
+            </button>
 
             <button
-              id="btn-modal-buy-escrow"
-              onClick={() => onOpenCheckout(livestock)}
-              className="px-4 py-2.5 rounded-xl bg-[#8B1E1E] hover:bg-[#781717] active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-md transition-all"
+              type="button"
+              onClick={() => onToggleFavorite?.(livestock.id)}
+              aria-label="Избранное"
+              className="w-10 h-10 rounded-full bg-[#fff5e4]/95 text-[#280e12] flex items-center justify-center shadow-xs hover:bg-white transition-all cursor-pointer"
             >
-              <ShoppingBag className="w-4 h-4" />
-              <span>{t.buyNow}</span>
+              <Heart
+                className={`w-4 h-4 ${
+                  isFavorite
+                    ? "fill-[#661a21] text-[#661a21]"
+                    : "text-[#280e12]"
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Carousel Pagination Dots */}
+          <div className="flex items-center justify-center gap-1.5 pb-4">
+            {[0, 1, 2, 3].map((dot) => (
+              <button
+                key={dot}
+                type="button"
+                onClick={() => setSlideIndex(dot)}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  slideIndex === dot
+                    ? "w-5 bg-[#661a21]"
+                    : "w-1.5 bg-[#280e12]/35"
+                }`}
+              />
+            ))}
+          </div>
+        </PhotoPlaceholder>
+
+        {/* White Content Sheet overlapping the Hero Slot */}
+        <div className="-mt-5 relative z-10 bg-white rounded-t-[28px] px-5 pt-4 pb-3 space-y-3 flex-1 flex flex-col justify-between">
+          <div className="space-y-3">
+            {/* Title, Location & Price Row */}
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-extrabold text-[#280e12] leading-tight">
+                  {displayTitle}
+                </h2>
+                <p className="flex items-center gap-1 text-xs text-[#91653d] mt-0.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#661a21] shrink-0" />
+                  <span>{livestock.location}</span>
+                </p>
+              </div>
+
+              <div className="text-right shrink-0">
+                <span className="block text-xl font-extrabold text-[#661a21] tabular-nums">
+                  {livestock.priceKgs.toLocaleString("ru-RU")} с
+                </span>
+                <span className="text-[11px] text-[#91653d]">за голову</span>
+              </div>
+            </div>
+
+            {/* Maroon Banner: Проверено Torqu -> Clickable to open Screen 05 (Отчёт о проверке) */}
+            <button
+              id="btn-open-inspection-report"
+              type="button"
+              onClick={() =>
+                onVerifyCertificate(livestock.vetCertificateNumber, livestock)
+              }
+              className="w-full text-left bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] rounded-2xl p-3 flex items-center justify-between transition-all shadow-xs group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-[#fff5e4]/15 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-[#caa77b]" />
+                </div>
+                <div>
+                  <div className="text-xs sm:text-sm font-bold text-[#fff5e4]">
+                    Проверено Torqu
+                  </div>
+                  <div className="text-[11px] text-[#caa77b]">
+                    28 окт · инспектор {livestock.vetInspector}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 text-xs font-semibold text-[#caa77b] group-hover:translate-x-0.5 transition-transform shrink-0">
+                <span>Отчёт</span>
+                <ChevronRight className="w-4 h-4" />
+              </div>
+            </button>
+
+            {/* 3-Column Specs Grid: ВОЗРАСТ | ВЕС | ПОРОДА (Reddish-beige tint, no border) */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="bg-[#f5e6e0] rounded-2xl p-2.5">
+                <span className="block text-[9px] font-bold uppercase tracking-wider text-[#91653d]">
+                  ВОЗРАСТ
+                </span>
+                <span className="text-sm font-extrabold text-[#280e12] mt-0.5 block">
+                  {livestock.age}
+                </span>
+              </div>
+
+              <div className="bg-[#f5e6e0] rounded-2xl p-2.5">
+                <span className="block text-[9px] font-bold uppercase tracking-wider text-[#91653d]">
+                  ВЕС
+                </span>
+                <span className="text-sm font-extrabold text-[#280e12] mt-0.5 block tabular-nums">
+                  {livestock.liveWeightKg} кг
+                </span>
+              </div>
+
+              <div className="bg-[#f5e6e0] rounded-2xl p-2.5">
+                <span className="block text-[9px] font-bold uppercase tracking-wider text-[#91653d]">
+                  ПОРОДА
+                </span>
+                <span className="text-sm font-extrabold text-[#280e12] mt-0.5 block truncate">
+                  {shortBreed}
+                </span>
+              </div>
+            </div>
+
+            {/* 4 Check Badges Row: Ветпаспорт | Бирка | Вес | Осмотр (Reddish-beige tint, no border) */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {["Ветпаспорт", "Бирка", "Вес", "Осмотр"].map((badge) => (
+                <span
+                  key={badge}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f5e6e0] text-[11px] font-semibold text-[#280e12]"
+                >
+                  <Check className="w-3 h-3 text-[#661a21] stroke-[2.5]" />
+                  <span>{badge}</span>
+                </span>
+              ))}
+            </div>
+
+            {/* Farm Seller Row + Direct Chat Button (Reddish-beige tint, no border) */}
+            <div className="bg-[#f5e6e0] rounded-2xl p-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-[#280e12] text-[#fff5e4] font-bold text-xs flex items-center justify-center shrink-0">
+                  {initials || "АБ"}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-[#280e12] truncate">
+                    {livestock.seller.farmName}
+                  </div>
+                  <div className="flex items-center gap-1 text-[11px] text-[#91653d] mt-0.5">
+                    <Star className="w-3 h-3 fill-[#caa77b] text-[#caa77b]" />
+                    <span className="font-semibold text-[#280e12]">
+                      {livestock.rating.toFixed(1)}
+                    </span>
+                    <span>
+                      · {livestock.seller.dealsCompleted} сделок · на Torqu с{" "}
+                      {livestock.seller.memberSince}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Chat with Seller Icon Button */}
+              <button
+                id="btn-chat-with-seller"
+                type="button"
+                onClick={() => onOpenSellerChat?.(livestock)}
+                title="Написать продавцу в чат"
+                className="w-9 h-9 rounded-full bg-white hover:bg-[#661a21] text-[#661a21] hover:text-[#fff5e4] flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-xs"
+              >
+                <MessageSquare className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom Bar matching Screen 04: Итого с доставкой | Купить > */}
+          <div className="pt-2 flex items-center justify-between gap-4">
+            <div>
+              <span className="block text-[11px] text-[#91653d]">
+                Итого с доставкой
+              </span>
+              <span className="text-lg font-extrabold text-[#280e12] tabular-nums">
+                ≈ {totalWithDelivery.toLocaleString("ru-RU")} с
+              </span>
+            </div>
+
+            <button
+              id="btn-lot-buy-action"
+              type="button"
+              onClick={() => onBuyLivestock?.(livestock)}
+              className="px-7 py-3 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer"
+            >
+              <span>Купить</span>
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>

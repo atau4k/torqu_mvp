@@ -1,1 +1,64 @@
 @import "tailwindcss";
+
+:root {
+  --color-primary: #661a21;
+  --color-primary-dark: #280e12;
+  --color-tan: #caa77b;
+  --color-cream: #fff5e4;
+  --color-neutral-gray: #c7c6c3;
+  --color-secondary-red: #a13949;
+  --color-secondary-brown: #91653d;
+  --color-accent-indigo: #2d2c4b;
+}
+
+html,
+body {
+  background-color: #fff5e4;
+  color: #280e12;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Dual-thumb range slider styling */
+input[type="range"].dual-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+input[type="range"].dual-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #661a21;
+  box-shadow: 0 1px 4px rgba(40, 14, 18, 0.25);
+  cursor: pointer;
+}
+
+input[type="range"].dual-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #661a21;
+  box-shadow: 0 1px 4px rgba(40, 14, 18, 0.25);
+  cursor: pointer;
+}
+
+

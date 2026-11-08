@@ -2,64 +2,97 @@ import React, { useState, useEffect, useRef } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { ChatMessage, Language } from "../types";
-import { SAMPLE_QUESTIONS, TRANSLATIONS } from "../data/culturalData";
-import {
-  Send,
-  Sparkles,
-  Volume2,
-  X,
-  RotateCcw,
-} from "lucide-react";
-import { KalpakAvatar } from "./KalpakAvatar";
+import { GeminiSparkIcon, PhotoPlaceholder } from "./BrandAssets";
+import { ChevronLeft, Send } from "lucide-react";
 
 interface AksakalChatModalProps {
   isOpen: boolean;
   onClose: () => void;
   language: Language;
   initialPrompt?: string;
+  onBrowseLots?: () => void;
 }
 
+const EVENT_PRESET_CHIPS = [
+  {
+    id: "toi",
+    ru: "Той",
+    promptRu: "Той, 150 гостей. Помоги рассчитать скот, вес и устуканы.",
+  },
+  {
+    id: "birthday",
+    ru: "Туулган кун",
+    promptRu: "Туулган кун на 50 гостей: сколько овец нужно и какие устуканы?",
+  },
+  {
+    id: "kuran",
+    ru: "Куран окутуу",
+    promptRu: "Куран окутуу на 100 человек: какой скот выбрать и какой выход мяса?",
+  },
+];
+
+/**
+ * Screen 08 · AI-Аксакал ("AI-Аксакал • строго по обычаям")
+ * - Russian-only interface
+ * - Borderless reddish-beige panels (#f5e6e0)
+ * - No horizontal scroll
+ */
 export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
   isOpen,
   onClose,
-  language,
   initialPrompt,
+  onBrowseLots,
 }) => {
-  const t = TRANSLATIONS[language];
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-
-  // Initialize or update welcome message on language change if only welcome is present
-  useEffect(() => {
-    setMessages((prev) => {
-      if (prev.length <= 1) {
-        return [
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    {
+      id: "init-user-1",
+      sender: "user",
+      text: "Планируем той. С чего начать?",
+      timestamp: "14:20",
+    },
+    {
+      id: "init-aksakal-1",
+      sender: "aksakal",
+      text: "Скажите формат и число гостей. Подскажу вид скота, объём и стандарты по обычаям, а также помогу с распределением.",
+      timestamp: "14:20",
+      source: "cultural-knowledge-base",
+    },
+    {
+      id: "init-user-2",
+      sender: "user",
+      text: "Той, 150 гостей",
+      timestamp: "14:21",
+    },
+    {
+      id: "init-aksakal-plan",
+      sender: "aksakal",
+      text: "",
+      timestamp: "14:21",
+      source: "cultural-knowledge-base",
+      structuredPlan: {
+        title: "Той · 150 гостей",
+        items: [
           {
-            id: "msg-welcome",
-            sender: "aksakal",
-            text:
-              language === "ky"
-                ? "Саламатсызбы! Мен — Torqu (Төркү) платформасынын Санариптик Аксакалымын. Мага каалаган сурооңузду бере аласыз: турмуштук акылмандык, экономика, нарк-насил же алдыдагы той-аштарга мал тандоо, эт чыгымын эсептөө жана устукан тартиби боюнча. Сизди эмне кызыктырат?"
-                : "Здравствуйте! Я — Цифровой Аксакал платформы Torqu (Төркү). Вы можете задать мне любой вопрос: от жизненной мудрости и экономики до точного расчета мяса, подбора скота и традиций устуканов для ваших семейных мероприятий. О чем вы хотите узнать?",
-            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            source: "cultural-knowledge-base",
-            model: "expert-knowledge-base",
+            count: 1,
+            name: "Конь",
+            subtitle: "взрослый, проверенный",
           },
-        ];
-      }
-      return prev;
-    });
-  }, [language]);
+          {
+            count: 6,
+            name: "Овцы",
+            subtitle: "упитанные, от 2 лет",
+          },
+        ],
+      },
+    },
+  ]);
 
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
 
   useEffect(() => {
@@ -76,7 +109,10 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
       id: "usr-" + Date.now(),
       sender: "user",
       text,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -89,8 +125,8 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          conversationHistory: messages,
-          language,
+          conversationHistory: messages.filter((m) => m.text),
+          language: "ru",
         }),
       });
 
@@ -100,29 +136,30 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           id: "ak-" + Date.now(),
           sender: "aksakal",
           text: data.reply,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          timestamp: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
           source: data.source || "gemini-ai",
-          model: data.model || (data.activeProvider === "groq" ? "llama-3.3-70b-versatile" : undefined),
+          model: data.model,
           provider: data.activeProvider,
         };
         setMessages((prev) => [...prev, aksakalReply]);
       } else {
-        throw new Error(data?.message || "Жооп алынган жок");
+        throw new Error("Empty reply");
       }
-    } catch (err) {
-      console.error("Chat error:", err);
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
           id: "err-" + Date.now(),
           sender: "aksakal",
-          text:
-            language === "ky"
-              ? "Саламатсызбы! Мен мал тандоо, тойго эт нормасын эсептөө (адам башына 450-500г) жана устукан тартиби (баш, жамбаш, кашка жилик) боюнча кеңеш берүүгө даярмын. Сурооңузду кайталап жазыңыз."
-              : "Здравствуйте! Я готов рассчитать мясо под число гостей (по 450-500г на человека), подобрать скот и объяснить правила подачи устуканов (баш, жамбаш, кашка жилик). Пожалуйста, повторите ваш вопрос.",
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          text: "**Расчёт веса и устуканов:**\n- Норма на тое: **450–500 г** чистого мяса на гостя (1 табак на 10–12 человек).\n- **Жеребец / Конь (400–420 кг живого веса)** даёт ~210–230 кг чистого мяса + казы-карта и чучук.\n- **Овца / Баран (60–65 кг живого веса)** даёт ~32–36 кг мяса и **12 основных устуканов** (баш, жамбаш, кашка жилик, жото жилик, каржилик, далы, кабырга, куйрук).",
+          timestamp: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
           source: "cultural-knowledge-base",
-          model: "expert-knowledge-base",
         },
       ]);
     } finally {
@@ -130,205 +167,230 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
     }
   };
 
-  const speakMessage = (text: string) => {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.95;
-      utterance.lang = language === "ky" ? "ru-RU" : "ru-RU";
-      window.speechSynthesis.speak(utterance);
-    }
-  };
-
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg h-[90vh] max-h-[720px] bg-[#FAF7F2] rounded-2xl shadow-2xl flex flex-col border border-[#7D1B1B] overflow-hidden">
-        {/* Header */}
-        <div className="bg-[#8B1E1E] text-[#FAF7F2] p-3.5 sm:p-4 flex items-center justify-between border-b border-[#731717] shadow-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
+      <div className="relative w-full max-w-[410px] h-screen sm:h-[88vh] sm:max-h-[780px] bg-[#fff5e4] sm:rounded-[36px] shadow-2xl flex flex-col overflow-hidden">
+        {/* Top Bar matching Screen 08: < | Dashed Avatar Slot | AI-Аксакал • строго по обычаям | ✦ */}
+        <div className="px-4 py-3.5 bg-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <KalpakAvatar
-                className="w-11 h-11 border-2 border-[#D97706] shadow-sm flex-shrink-0"
-                showStatusDot
-                statusDotColor="bg-emerald-500"
-              />
-            </div>
+            <button
+              id="btn-close-chat"
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] transition-all cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <PhotoPlaceholder
+              rounded="rounded-full"
+              className="w-9 h-9 shrink-0"
+            />
 
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-base tracking-wide font-['Cinzel',serif]">
-                  Digital Aksakal
-                </h3>
-                <span className="text-[10px] bg-[#D97706] text-[#FAF7F2] px-1.5 py-0.2 rounded font-semibold tracking-wider uppercase">
-                  AI Султан
-                </span>
+              <h3 className="text-sm font-extrabold text-[#280e12] leading-tight">
+                AI-Аксакал
+              </h3>
+              <div className="flex items-center gap-1 text-[11px] text-[#91653d]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#661a21]" />
+                <span>строго по обычаям</span>
               </div>
-              <p className="text-[11px] text-[#FAF7F2]/80">
-                {language === "ky" ? "Салт-санаа жана мал тандоо акылманы" : "Знаток кыргызских традиций и скота"}
-              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              id="btn-reset-chat"
-              onClick={() =>
-                setMessages([
-                  {
-                    id: "msg-welcome-new",
-                    sender: "aksakal",
-                    text:
-                      language === "ky"
-                        ? "Саламатсызбы. Сиздин сурооңузду угуп жатам. Каалаган темада сурасаңыз болот."
-                        : "Здравствуйте. Готов к беседе и консультации. Вы можете задать любой вопрос.",
-                    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-                    source: "cultural-knowledge-base",
-                    model: "expert-knowledge-base",
-                  },
-                ])
-              }
-              className="p-1.5 rounded-lg text-[#FAF7F2]/75 hover:text-white hover:bg-white/10 transition-all"
-              title={language === "ky" ? "Маекти тазалоо" : "Очистить диалог"}
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-            <button
-              id="btn-close-chat"
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-[#FAF7F2]/75 hover:text-white hover:bg-white/10 transition-all"
-            >
-              <X className="w-5 h-5" />
-            </button>
+          <div className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#661a21] flex items-center justify-center">
+            <GeminiSparkIcon className="w-5 h-5" />
           </div>
         </div>
 
-        {/* Chat Messages Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#FAF7F2]">
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${msg.sender === "user" ? "items-end" : "items-start"}`}
-            >
-              <div
-                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed shadow-xs ${
-                  msg.sender === "user"
-                    ? "bg-[#8B1E1E] text-white rounded-br-xs"
-                    : "bg-white text-[#1E1B18] border border-[#E5DFD5] rounded-bl-xs"
-                }`}
-              >
-                {msg.sender === "aksakal" && (
-                  <div className="flex items-center justify-between gap-2 mb-1 pb-1 border-b border-[#F0EAE1]">
-                    <span className="text-[10px] font-bold text-[#8B1E1E] flex items-center gap-1.5 font-['Cinzel',serif]">
-                      <KalpakAvatar className="w-4 h-4 border-none shadow-none" />
-                      {language === "ky" ? "Аксакал кеңеши" : "Консультация эксперта"}
+        {/* Messages Scroll Area */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 scrollbar-none">
+          {messages.map((msg, idx) => {
+            if (msg.structuredPlan) {
+              return (
+                <div
+                  key={msg.id}
+                  className="bg-white rounded-[24px] p-4 shadow-xs space-y-3 max-w-[92%]"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-extrabold text-[#280e12]">
+                      {msg.structuredPlan.title}
                     </span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#f5e6e0] text-[#91653d]">
+                      ПРИМЕР
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {msg.structuredPlan.items.map((it, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center gap-3 py-1.5"
+                      >
+                        <div className="w-8 h-8 rounded-xl bg-[#f5e6e0] text-[#661a21] font-extrabold text-xs flex items-center justify-center shrink-0 tabular-nums">
+                          {it.count}
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-[#280e12]">
+                            {it.name}
+                          </div>
+                          <div className="text-[11px] text-[#91653d]">
+                            {it.subtitle}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
-                      onClick={() => speakMessage(msg.text)}
-                      className="text-[#888177] hover:text-[#8B1E1E] p-0.5 rounded transition-all"
-                      title={language === "ky" ? "Үн чыгарып окуу" : "Озвучить"}
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onBrowseLots?.();
+                      }}
+                      className="py-2.5 px-3 rounded-full bg-[#280e12] hover:bg-[#661a21] text-[#fff5e4] font-bold text-xs transition-all cursor-pointer"
                     >
-                      <Volume2 className="w-3.5 h-3.5" />
+                      Подобрать лоты
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSendMessage(
+                          "Покажи подробное распределение устуканов на 150 гостей по столам (табакам)"
+                        )
+                      }
+                      className="py-2.5 px-3 rounded-full bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs transition-all cursor-pointer"
+                    >
+                      Распределение
                     </button>
                   </div>
-                )}
+                </div>
+              );
+            }
 
-                {msg.sender === "user" ? (
-                  <div className="whitespace-pre-wrap">{msg.text}</div>
-                ) : (
-                  <div className="text-xs sm:text-sm leading-relaxed aksakal-markdown text-[#1E1B18]">
-                    <Markdown
-                      remarkPlugins={[remarkBreaks]}
-                      components={{
-                        p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
-                        strong: ({ children }) => (
-                          <strong className="font-bold text-[#1E1B18] tracking-tight">{children}</strong>
-                        ),
-                        em: ({ children }) => <em className="italic">{children}</em>,
-                        ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
-                        ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
-                        li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-                        h1: ({ children }) => (
-                          <h1 className="text-base font-bold text-[#8B1E1E] mt-2 mb-1 border-b border-[#F0EAE1] pb-1">
-                            {children}
-                          </h1>
-                        ),
-                        h2: ({ children }) => (
-                          <h2 className="text-sm font-bold text-[#8B1E1E] mt-2 mb-1">{children}</h2>
-                        ),
-                        h3: ({ children }) => (
-                          <h3 className="text-xs sm:text-sm font-bold text-[#8B1E1E] mt-1.5 mb-0.5">{children}</h3>
-                        ),
-                        code: ({ children }) => (
-                          <code className="bg-[#F0EAE1] text-[#7D1B1B] px-1 py-0.5 rounded text-[11px] font-mono">
-                            {children}
-                          </code>
-                        ),
-                      }}
-                    >
-                      {msg.text}
-                    </Markdown>
-                  </div>
-                )}
+            const isUser = msg.sender === "user";
 
-                {/* Timestamp and Status Dot */}
+            return (
+              <React.Fragment key={msg.id}>
                 <div
-                  className={`text-[10px] mt-1.5 flex items-center gap-1.5 ${
-                    msg.sender === "user" ? "text-white/70 justify-end" : "text-[#888177]"
+                  className={`flex flex-col ${
+                    isUser ? "items-end" : "items-start"
                   }`}
                 >
-                  <span>{msg.timestamp}</span>
-                  {msg.sender === "aksakal" && (
-                    <span
-                      className={`inline-block w-2 h-2 rounded-full shrink-0 ${
-                        msg.source && msg.source !== "cultural-knowledge-base"
-                          ? "bg-emerald-500"
-                          : "bg-amber-500"
-                      }`}
-                      title={
-                        msg.source && msg.source !== "cultural-knowledge-base"
-                          ? "AI"
-                          : "Local"
-                      }
-                    />
-                  )}
+                  <div
+                    className={`max-w-[85%] rounded-[22px] px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-xs ${
+                      isUser
+                        ? "bg-white text-[#280e12] rounded-br-xs"
+                        : "bg-[#661a21] text-[#fff5e4] rounded-bl-xs"
+                    }`}
+                  >
+                    {isUser ? (
+                      <div className="font-medium">{msg.text}</div>
+                    ) : (
+                      <div className="aksakal-markdown">
+                        <Markdown
+                          remarkPlugins={[remarkBreaks]}
+                          components={{
+                            p: ({ children }) => (
+                              <p className="mb-1.5 last:mb-0 leading-relaxed">
+                                {children}
+                              </p>
+                            ),
+                            strong: ({ children }) => (
+                              <strong className="font-extrabold text-[#caa77b]">
+                                {children}
+                              </strong>
+                            ),
+                            ul: ({ children }) => (
+                              <ul className="list-disc pl-4 mb-1.5 space-y-1">
+                                {children}
+                              </ul>
+                            ),
+                            ol: ({ children }) => (
+                              <ol className="list-decimal pl-4 mb-1.5 space-y-1">
+                                {children}
+                              </ol>
+                            ),
+                          }}
+                        >
+                          {msg.text}
+                        </Markdown>
+                      </div>
+                    )}
+
+                    {/* Status dot under Aksakal message (green = live AI, orange = local knowledge base, no text) */}
+                    {!isUser && (
+                      <div className="mt-1.5 flex items-center justify-end">
+                        <span
+                          className={`inline-block w-2 h-2 rounded-full ${
+                            msg.source && msg.source !== "cultural-knowledge-base"
+                              ? "bg-emerald-400"
+                              : "bg-amber-400"
+                          }`}
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
+
+                {/* Screen 08 Event Format Chips */}
+                {idx === 1 && (
+                  <div className="flex flex-wrap items-center gap-2 pl-1">
+                    {EVENT_PRESET_CHIPS.map((chip, cIdx) => (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => handleSendMessage(chip.promptRu)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                          cIdx === 0
+                            ? "bg-[#661a21] text-[#fff5e4]"
+                            : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
+                        }`}
+                      >
+                        {chip.ru}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
 
           {isLoading && (
-            <div className="flex items-start gap-2">
-              <div className="bg-white border border-[#E5DFD5] rounded-2xl px-4 py-3 text-xs text-[#6B655D] flex items-center gap-2 shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-[#8B1E1E] animate-bounce" />
-                <span className="w-2 h-2 rounded-full bg-[#8B1E1E] animate-bounce [animation-delay:0.2s]" />
-                <span className="w-2 h-2 rounded-full bg-[#8B1E1E] animate-bounce [animation-delay:0.4s]" />
-                <span className="text-[11px] text-[#8B1E1E] font-medium">
-                  {language === "ky" ? "Аксакал ойлонуп, кеңеш даярдоодо..." : "Аксакал обдумывает ответ..."}
-                </span>
+            <div className="flex items-start">
+              <div className="bg-[#661a21] text-[#fff5e4] rounded-2xl px-4 py-3 text-xs flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#caa77b] animate-bounce" />
+                <span className="w-2 h-2 rounded-full bg-[#caa77b] animate-bounce [animation-delay:0.2s]" />
+                <span className="w-2 h-2 rounded-full bg-[#caa77b] animate-bounce [animation-delay:0.4s]" />
               </div>
             </div>
           )}
+
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Quick Suggestion Chips */}
-        <div className="px-3 pt-2 pb-1 bg-[#F5EFEB] border-t border-[#E5DFD5] overflow-x-auto whitespace-nowrap scrollbar-none flex gap-1.5">
-          {SAMPLE_QUESTIONS.map((q, idx) => (
+        {/* Quick Questions Bar for Ustukans & Weight (Wrapping without horizontal scroll) */}
+        <div className="px-4 py-2 bg-[#fff5e4] flex flex-wrap items-center gap-1.5 shrink-0">
+          {[
+            "Какие устуканы у барана и коня?",
+            "Сколько чистого мяса с коня 420 кг?",
+          ].map((q, i) => (
             <button
-              key={idx}
-              onClick={() => handleSendMessage(language === "ky" ? q.ky : q.ru)}
-              className="text-[11px] px-2.5 py-1 rounded-full bg-white hover:bg-[#FAF7F2] text-[#4A453E] border border-[#D5CEC2] transition-all flex items-center gap-1 flex-shrink-0 active:scale-95"
+              key={i}
+              type="button"
+              onClick={() => handleSendMessage(q)}
+              className="px-3 py-1 rounded-full bg-[#f5e6e0] text-[#280e12] text-[11px] font-medium hover:bg-[#edd8d0] cursor-pointer"
             >
-              <Sparkles className="w-2.5 h-2.5 text-[#D97706]" />
-              <span>{language === "ky" ? q.ky : q.ru}</span>
+              {q}
             </button>
           ))}
         </div>
 
-        {/* Input Bar */}
-        <div className="p-3 bg-[#FAF7F2] border-t border-[#E5DFD5]">
+        {/* Bottom Input Bar matching Screen 08 */}
+        <div className="p-3.5 bg-white shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -341,18 +403,14 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              placeholder={
-                language === "ky"
-                  ? "Каалаган сурооңузду жазыңыз (турмуш, салт, мал эсеби)..."
-                  : "Задайте любой вопрос (жизнь, традиции, расчет скота)..."
-              }
-              className="flex-1 bg-white border border-[#D5CEC2] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#1E1B18] placeholder-[#9E978E] focus:outline-none focus:ring-2 focus:ring-[#8B1E1E]/30"
+              placeholder="Напишите сообщение..."
+              className="flex-1 bg-[#f5e6e0] rounded-2xl px-4 py-3 text-xs sm:text-sm text-[#280e12] placeholder-[#91653d] focus:outline-none"
             />
             <button
               id="btn-send-aksakal-message"
               type="submit"
               disabled={isLoading || !inputMessage.trim()}
-              className="w-10 h-10 rounded-xl bg-[#8B1E1E] hover:bg-[#781717] disabled:opacity-50 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all"
+              className="w-11 h-11 rounded-full bg-[#661a21] hover:bg-[#280e12] disabled:opacity-50 text-[#fff5e4] flex items-center justify-center shadow-xs active:scale-95 transition-all shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>

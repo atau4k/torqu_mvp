@@ -39,7 +39,7 @@ export interface SellerInfo {
 
 export interface Livestock {
   id: string;
-  category: "bulls" | "cows" | "sheep" | "horses";
+  category: "bulls" | "cows" | "sheep" | "horses" | "goats";
   title: string;
   titleKy: string;
   titleRu?: string;
@@ -56,11 +56,17 @@ export interface Livestock {
   reviewCount: number;
   imageUrl: string;
   age: string;
+  ageYears?: number;
+  headCount?: number;
+  videoCount?: number;
   verified: boolean;
   healthStatus: string;
   bodyConditionScore: string;
   vetCertificateNumber: string;
   vetInspector: string;
+  inspectionDate?: string;
+  reportNumber?: string;
+  deliveryFeeKgs?: number;
   vaccines: VaccineRecord[];
   seller: SellerInfo;
   eventSuitability: string[];
@@ -119,6 +125,29 @@ export interface ChatMessage {
   model?: string;
   provider?: string;
   geminiError?: string;
+  structuredPlan?: {
+    title: string;
+    items: { count: number; name: string; subtitle: string }[];
+  };
+}
+
+export interface SellerChatMessage {
+  id: string;
+  sender: "buyer" | "seller";
+  text: string;
+  timestamp: string;
+}
+
+export interface SellerChatThread {
+  id: string;
+  sellerId: string;
+  farmName: string;
+  farmerInitials: string;
+  livestockId: string;
+  livestockTitle: string;
+  priceKgs: number;
+  unreadCount: number;
+  messages: SellerChatMessage[];
 }
 
 export interface EventCalculation {
@@ -126,7 +155,7 @@ export interface EventCalculation {
   guests: number;
   requiredCleanMeatKg: number;
   requiredLiveWeightKg: number;
-  recommendedCategory: "bulls" | "cows" | "sheep" | "horses";
+  recommendedCategory: "bulls" | "cows" | "sheep" | "horses" | "goats";
   recommendedTitle: string;
   ustukanPortions: number;
   estimatedPriceKgs: number;
@@ -134,3 +163,4 @@ export interface EventCalculation {
   explanationRu: string;
   matchedOptions: Livestock[];
 }
+

@@ -888,9 +888,14 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
   if (ai) {
     try {
       const contentsPayload = formatContentsPayload(conversationHistory, message);
-      const candidateModels = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.1-flash-lite"];
+      const candidateModels = [
+        "gemini-3.1-pro-preview",
+        "gemini-3.8-flash",
+        "gemini-flash-latest",
+        "gemini-3.1-flash-lite",
+      ];
       let replyText = "";
-      let usedGeminiModel = "gemini-3.8-flash";
+      let usedGeminiModel = "gemini-3.1-pro-preview";
 
       for (const model of candidateModels) {
         try {

@@ -1,16 +1,7 @@
 import React, { useState } from "react";
 import { Livestock, Language, UserProfile } from "../types";
-import {
-  PlusCircle,
-  ShieldCheck,
-  Tag,
-  Scale,
-  Award,
-  Filter,
-  CheckCircle2,
-  Trash2,
-  Eye,
-} from "lucide-react";
+import { PhotoPlaceholder } from "./BrandAssets";
+import { Plus, Eye, Check } from "lucide-react";
 
 interface FarmerLivestockManagerProps {
   livestockList: Livestock[];
@@ -22,20 +13,17 @@ interface FarmerLivestockManagerProps {
 
 export const FarmerLivestockManager: React.FC<FarmerLivestockManagerProps> = ({
   livestockList,
-  language,
   onOpenAddModal,
   onSelectLivestock,
-  userProfile,
 }) => {
-  const isKy = language === "ky";
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const categories = [
-    { id: "all", labelKy: "Бардыгы", labelRu: "Все лоты" },
-    { id: "bulls", labelKy: "Букалар", labelRu: "Быки" },
-    { id: "cows", labelKy: "Уйлар", labelRu: "Коровы" },
-    { id: "sheep", labelKy: "Койлор", labelRu: "Бараны" },
-    { id: "horses", labelKy: "Жылкылар", labelRu: "Лошади" },
+    { id: "all", labelRu: "Все лоты" },
+    { id: "horses", labelRu: "Лошади" },
+    { id: "bulls", labelRu: "КРС" },
+    { id: "sheep", labelRu: "Овцы" },
+    { id: "goats", labelRu: "Козы" },
   ];
 
   const filteredItems =
@@ -45,129 +33,88 @@ export const FarmerLivestockManager: React.FC<FarmerLivestockManagerProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5DFD5] pb-3">
+      {/* Header */}
+      <div className="flex items-center justify-between pt-1">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base sm:text-lg font-bold text-[#1E1B18] font-['Cinzel',serif]">
-              {isKy ? "Менин малдарым (Сатуудагы лоттор)" : "Мои лоты на продажу"}
-            </h2>
-            <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
-              {filteredItems.length} {isKy ? "баш мал" : "голов"}
-            </span>
-          </div>
-          <p className="text-xs text-[#6B655D]">
-            {isKy
-              ? "Чарбаңыздагы малдарды башкарыңыз, баасын өзгөртүңүз жана вет-паспортторун көзөмөлдөңүз."
-              : "Управляйте лотами скота, проверяйте ветеринарные справки и обновляйте цены."}
+          <h2 className="text-xl font-extrabold text-[#280e12]">Мои лоты</h2>
+          <p className="text-xs text-[#91653d]">
+            {filteredItems.length} активных лота
           </p>
         </div>
 
         <button
           onClick={onOpenAddModal}
           id="btn-farmer-add-animal"
-          className="px-4 py-2.5 rounded-xl bg-[#8B1E1E] hover:bg-[#731717] text-white text-xs font-bold flex items-center gap-2 shadow-md active:scale-95 transition-all flex-shrink-0"
+          type="button"
+          className="px-4 py-2.5 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
         >
-          <PlusCircle className="w-4 h-4" />
-          <span>{isKy ? "Жаңы мал кошуу" : "Добавить скот"}</span>
+          <Plus className="w-4 h-4" />
+          <span>Добавить лот</span>
         </button>
       </div>
 
-      {/* Category Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      {/* Category Filter Pills (Wrapping without horizontal scrollbar) */}
+      <div className="flex flex-wrap items-center gap-2">
         {categories.map((cat) => (
           <button
             key={cat.id}
+            type="button"
             onClick={() => setSelectedCategory(cat.id)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               selectedCategory === cat.id
-                ? "bg-[#8B1E1E] text-white shadow-xs"
-                : "bg-white text-[#6B655D] hover:bg-[#FAF7F2] border border-[#E5DFD5]"
+                ? "bg-[#661a21] text-[#fff5e4]"
+                : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
             }`}
           >
-            {isKy ? cat.labelKy : cat.labelRu}
+            {cat.labelRu}
           </button>
         ))}
       </div>
 
-      {/* Grid of Livestock Items */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* Lots Grid with Pure Dashed PhotoPlaceholders */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {filteredItems.map((item) => (
           <div
             key={item.id}
-            className="bg-white rounded-2xl border border-[#E5DFD5] overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+            onClick={() => onSelectLivestock(item)}
+            className="bg-white rounded-[24px] overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
           >
             <div>
-              {/* Image & Badges */}
-              <div className="relative h-40 bg-stone-100 overflow-hidden">
-                <img
-                  src={item.imageUrl}
-                  alt={item.titleKy}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-xs text-white px-2 py-0.5 rounded-md text-[10px] font-semibold">
-                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                  <span>{item.vetCertificateNumber}</span>
-                </div>
-                <div className="absolute top-2 right-2 bg-emerald-600 text-white px-2 py-0.5 rounded-md text-[10px] font-bold uppercase">
-                  {isKy ? "Сатыкта" : "В продаже"}
-                </div>
-              </div>
+              <PhotoPlaceholder
+                rounded="rounded-none"
+                className="w-full h-40 p-3 flex items-start justify-between"
+              >
+                {item.verified && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fff5e4]/95 text-[#280e12] text-[10px] font-bold">
+                    <Check className="w-3 h-3 text-[#661a21]" />
+                    <span>Проверено Torqu</span>
+                  </span>
+                )}
+              </PhotoPlaceholder>
 
-              {/* Body details */}
-              <div className="p-3.5 space-y-2">
-                <h3 className="font-bold text-sm text-[#1E1B18] line-clamp-1">
-                  {isKy ? item.titleKy : item.titleRu || item.title}
-                </h3>
-                <p className="text-xs text-[#6B655D]">
-                  {item.breed} • {item.age}
+              <div className="p-4 space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-bold text-sm text-[#280e12]">
+                    {item.titleRu || item.title}
+                  </h3>
+                  <strong className="text-sm font-extrabold text-[#661a21] tabular-nums">
+                    {item.priceKgs.toLocaleString("ru-RU")} с
+                  </strong>
+                </div>
+                <p className="text-xs text-[#91653d]">
+                  {item.breed} · {item.liveWeightKg} кг · {item.age}
                 </p>
-
-                {/* Metrics */}
-                <div className="grid grid-cols-2 gap-2 text-xs bg-[#FAF7F2] p-2.5 rounded-xl border border-[#E5DFD5]">
-                  <div>
-                    <span className="text-[10px] text-[#888177] block">
-                      {isKy ? "Тирүү салмак:" : "Живой вес:"}
-                    </span>
-                    <strong className="text-xs font-bold text-[#1E1B18]">
-                      {item.liveWeightKg} кг
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#888177] block">
-                      {isKy ? "Таза эт чыгышы:" : "Выход мяса:"}
-                    </span>
-                    <strong className="text-xs font-bold text-[#8B1E1E]">
-                      ~{item.cleanMeatKg} кг
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="text-xs text-[#6B655D] flex items-center gap-1">
-                  <span>{isKy ? "Аймак:" : "Регион:"}</span>
-                  <strong>{isKy ? item.regionKy : item.regionRu || item.region}</strong>
-                </div>
               </div>
             </div>
 
-            {/* Bottom price and view button */}
-            <div className="p-3.5 pt-0 flex items-center justify-between border-t border-[#F0EAE1] mt-2">
-              <div>
-                <span className="text-[10px] text-[#888177] block">
-                  {isKy ? "Баасы:" : "Цена:"}
-                </span>
-                <strong className="text-base font-black text-[#8B1E1E]">
-                  {item.priceKgs.toLocaleString()} KGS
-                </strong>
-              </div>
-
-              <button
-                onClick={() => onSelectLivestock(item)}
-                className="px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#F0EAE1] border border-[#D5CEC4] text-xs font-bold text-[#1E1B18] flex items-center gap-1"
-              >
+            <div className="px-4 pb-3.5 pt-2 flex items-center justify-between text-xs">
+              <span className="text-[#91653d] font-mono">
+                {item.reportNumber || "№ 1042"}
+              </span>
+              <span className="font-bold text-[#661a21] flex items-center gap-1">
                 <Eye className="w-3.5 h-3.5" />
-                <span>{isKy ? "Көрүү" : "Просмотр"}</span>
-              </button>
+                <span>Карточка</span>
+              </span>
             </div>
           </div>
         ))}

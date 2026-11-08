@@ -1,16 +1,15 @@
 import React, { useState } from "react";
 import { Livestock, Language } from "../types";
-import { CATEGORIES, REGIONS, TRANSLATIONS } from "../data/culturalData";
+import { PhotoPlaceholder, DualRangeSlider } from "./BrandAssets";
 import {
   Search,
   SlidersHorizontal,
-  CheckCircle,
-  Star,
+  Heart,
   MapPin,
-  Scale,
-  ShieldCheck,
-  X,
-  Sparkles,
+  ChevronDown,
+  Bell,
+  Check,
+  Star,
 } from "lucide-react";
 
 interface MarketplaceViewProps {
@@ -18,356 +17,555 @@ interface MarketplaceViewProps {
   onSelectLivestock: (item: Livestock) => void;
   language: Language;
   onOpenVetModal: () => void;
+  favoriteIds?: string[];
+  onToggleFavorite?: (id: string) => void;
 }
+
+const REGION_OPTIONS = [
+  { id: "all", ru: "Все области КР" },
+  { id: "chuy", ru: "Чуйская область" },
+  { id: "issyk-kul", ru: "Иссык-Куль" },
+  { id: "naryn", ru: "Нарын" },
+  { id: "talas", ru: "Талас" },
+  { id: "osh", ru: "Ош" },
+];
+
+const CATEGORY_CHIPS = [
+  { id: "horses", ru: "Лошади" },
+  { id: "bulls", ru: "КРС" },
+  { id: "sheep", ru: "Овцы" },
+  { id: "goats", ru: "Козы" },
+];
 
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   livestockList,
   onSelectLivestock,
-  language,
-  onOpenVetModal,
+  favoriteIds = [],
+  onToggleFavorite,
 }) => {
-  const t = TRANSLATIONS[language];
-
+  // Search & Region Header state
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedRegion, setSelectedRegion] = useState("all");
-  const [minWeight, setMinWeight] = useState(40);
-  const [maxPrice, setMaxPrice] = useState(2500000);
-  const [showFiltersModal, setShowFiltersModal] = useState(false);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [headerRegion, setHeaderRegion] = useState("chuy");
+  const [showRegionDropdown, setShowRegionDropdown] = useState(false);
 
-  // Filter items
+  // Unified Catalog + Favorites toggle
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+
+  // Screen 03 · Фильтры state (with dual-thumb range sliders)
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [selectedSpecies, setSelectedSpecies] = useState<string>("all");
+  const [minAge, setMinAge] = useState<number>(2);
+  const [maxAge, setMaxAge] = useState<number>(6);
+  const [minWeight, setMinWeight] = useState<number>(40);
+  const [maxWeight, setMaxWeight] = useState<number>(500);
+  const [minPriceStr, setMinPriceStr] = useState<string>("5000");
+  const [maxPriceStr, setMaxPriceStr] = useState<string>("250000");
+  const [filterRegion, setFilterRegion] = useState<string>("all");
+  const [onlyVerifiedTorqu, setOnlyVerifiedTorqu] = useState<boolean>(true);
+
+  const minPriceVal = Number(minPriceStr.replace(/\s+/g, "")) || 0;
+  const maxPriceVal = Number(maxPriceStr.replace(/\s+/g, "")) || 1000000;
+
   const filteredItems = livestockList.filter((item) => {
-    // category
-    if (selectedCategory !== "all" && item.category !== selectedCategory) return false;
-    // region
-    if (selectedRegion !== "all" && !item.region.toLowerCase().includes(selectedRegion.toLowerCase()))
-      return false;
-    // weight
-    if (item.liveWeightKg < minWeight) return false;
-    // price
-    if (item.priceKgs > maxPrice) return false;
-    // verified
-    if (verifiedOnly && !item.verified) return false;
-    // search
+    if (showFavoritesOnly && !favoriteIds.includes(item.id)) return false;
+
+    if (selectedSpecies !== "all") {
+      if (selectedSpecies === "bulls") {
+        if (item.category !== "bulls" && item.category !== "cows") return false;
+      } else if (item.category !== selectedSpecies) {
+        return false;
+      }
+    }
+
+    if (filterRegion !== "all") {
+      const regText = `${item.region} ${item.regionRu || ""} ${item.location}`.toLowerCase();
+      if (filterRegion === "chuy" && !regText.includes("чуй") && !regText.includes("chuy"))
+        return false;
+      if (filterRegion === "issyk-kul" && !regText.includes("иссык") && !regText.includes("issyk"))
+        return false;
+      if (filterRegion === "naryn" && !regText.includes("нарын") && !regText.includes("naryn"))
+        return false;
+      if (filterRegion === "talas" && !regText.includes("талас") && !regText.includes("talas"))
+        return false;
+      if (filterRegion === "osh" && !regText.includes("ош") && !regText.includes("osh"))
+        return false;
+    }
+
+    if (item.liveWeightKg < minWeight || item.liveWeightKg > maxWeight) return false;
+    if (item.priceKgs < minPriceVal || item.priceKgs > maxPriceVal) return false;
+    if (onlyVerifiedTorqu && !item.verified) return false;
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const inTitle = item.titleKy.toLowerCase().includes(q) || item.title.toLowerCase().includes(q);
-      const inBreed = item.breed.toLowerCase().includes(q);
-      const inLoc = item.location.toLowerCase().includes(q) || item.regionKy.toLowerCase().includes(q);
-      if (!inTitle && !inBreed && !inLoc) return false;
+      const haystack = `${item.title} ${item.titleRu || ""} ${item.breed} ${item.location} ${item.seller.farmName}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
     }
+
     return true;
   });
 
+  const handleResetFilters = () => {
+    setSelectedSpecies("all");
+    setMinAge(2);
+    setMaxAge(6);
+    setMinWeight(40);
+    setMaxWeight(500);
+    setMinPriceStr("5000");
+    setMaxPriceStr("250000");
+    setFilterRegion("all");
+    setOnlyVerifiedTorqu(true);
+  };
+
+  const currentHeaderRegion =
+    REGION_OPTIONS.find((r) => r.id === headerRegion) || REGION_OPTIONS[1];
+
   return (
     <div className="space-y-4">
-      {/* Search and Filter Trigger Bar */}
-      <div className="flex items-center gap-2">
+      {/* Screen 02 Top Greeting & Region Selector */}
+      <div className="flex items-center justify-between pt-1">
+        <div className="relative">
+          <span className="block text-[10px] font-semibold tracking-wider uppercase text-[#91653d]">
+            ДОБРЫЙ ДЕНЬ
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowRegionDropdown((prev) => !prev)}
+            className="flex items-center gap-1.5 text-sm font-bold text-[#280e12] mt-0.5 hover:text-[#661a21] transition-colors cursor-pointer"
+          >
+            <MapPin className="w-3.5 h-3.5 text-[#661a21]" />
+            <span>{currentHeaderRegion.ru}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#91653d]" />
+          </button>
+
+          {showRegionDropdown && (
+            <div className="absolute left-0 top-12 z-30 w-52 bg-white rounded-2xl shadow-xl py-1.5">
+              {REGION_OPTIONS.map((reg) => (
+                <button
+                  key={reg.id}
+                  type="button"
+                  onClick={() => {
+                    setHeaderRegion(reg.id);
+                    setFilterRegion(reg.id === "all" ? "all" : reg.id);
+                    setShowRegionDropdown(false);
+                  }}
+                  className={`w-full text-left px-3.5 py-2 text-xs font-medium flex items-center justify-between cursor-pointer ${
+                    headerRegion === reg.id
+                      ? "bg-[#f5e6e0] text-[#661a21] font-bold"
+                      : "text-[#280e12] hover:bg-[#f5e6e0]/50"
+                  }`}
+                >
+                  <span>{reg.ru}</span>
+                  {headerRegion === reg.id && <Check className="w-3.5 h-3.5 text-[#661a21]" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right Bell / Favorites Trigger */}
+        <button
+          type="button"
+          onClick={() => setShowFavoritesOnly((prev) => !prev)}
+          className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-all relative cursor-pointer ${
+            showFavoritesOnly
+              ? "bg-[#661a21] text-[#fff5e4]"
+              : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
+          }`}
+          title="Избранное"
+        >
+          <Bell className="w-4 h-4" />
+          {favoriteIds.length > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#a13949] text-white text-[9px] font-bold flex items-center justify-center">
+              {favoriteIds.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Screen 02 Search Bar (Square with rounded ends: rounded-2xl) + Filter Button */}
+      <div className="flex items-center gap-2.5">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#888177] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#91653d] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             id="input-marketplace-search"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t.searchPlaceholder}
-            className="w-full pl-9.5 pr-4 py-2.5 bg-white border border-[#D5CEC2] rounded-xl text-xs sm:text-sm text-[#1E1B18] placeholder-[#9E978E] focus:outline-none focus:ring-2 focus:ring-[#8B1E1E]/30 shadow-xs"
+            placeholder="Порода, вид, регион"
+            className="w-full pl-10 pr-4 py-3 bg-[#f5e6e0] rounded-2xl text-xs sm:text-sm text-[#280e12] placeholder-[#91653d] focus:outline-none focus:bg-white transition-colors"
           />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#888177] hover:text-[#1E1B18]"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
 
+        {/* Square with rounded ends Maroon Filter Button -> Opens Screen 03 (Фильтры) */}
         <button
           id="btn-open-marketplace-filters"
-          onClick={() => setShowFiltersModal(true)}
-          className={`px-3 py-2.5 rounded-xl border flex items-center gap-1.5 text-xs font-semibold shadow-xs transition-all ${
-            selectedCategory !== "all" || selectedRegion !== "all" || verifiedOnly
-              ? "bg-[#8B1E1E] text-white border-[#8B1E1E]"
-              : "bg-white text-[#4A453E] border-[#D5CEC2] hover:bg-[#FAF7F2]"
-          }`}
+          type="button"
+          onClick={() => setIsFilterSheetOpen(true)}
+          aria-label="Фильтры"
+          className="w-11 h-11 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center shadow-xs active:scale-95 transition-all shrink-0 cursor-pointer"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{language === "ky" ? "Чыпкалар" : "Фильтры"}</span>
+          <SlidersHorizontal className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Category Pills Bar (matching screenshot) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {CATEGORIES.map((cat) => {
-          const isSelected = selectedCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              id={`btn-category-${cat.id}`}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                isSelected
-                  ? "bg-[#8B1E1E] text-[#FAF7F2] shadow-sm"
-                  : "bg-white text-[#4A453E] border border-[#D5CEC2] hover:bg-[#FAF7F2]"
-              }`}
-            >
-              <span>{language === "ky" ? cat.nameKy : cat.nameRu}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Verification & Trust Banner */}
-      <div className="bg-gradient-to-r from-[#FAF3EA] to-[#F5EFEB] rounded-xl p-2.5 border border-[#E5DFD5] flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 text-[#4A453E]">
-          <ShieldCheck className="w-4 h-4 text-[#D97706] flex-shrink-0" />
-          <span className="text-[11px] sm:text-xs">
-            {language === "ky"
-              ? "Бардык малдар Госветинспекция тарабынан тастыкталган"
-              : "100% скота проверено вет-службами КР"}
-          </span>
-        </div>
-        <button
-          id="btn-verify-cert-banner"
-          onClick={onOpenVetModal}
-          className="text-[11px] font-bold text-[#8B1E1E] hover:underline flex-shrink-0"
-        >
-          {language === "ky" ? "Сертификат текшерүү →" : "Проверить сертификат →"}
-        </button>
-      </div>
-
-      {/* Results Count */}
-      <div className="flex items-center justify-between text-xs text-[#6B655D] px-1">
-        <span>
-          {language === "ky" ? "Табылган мал саны" : "Найдено предложений"}:{" "}
-          <strong className="text-[#1E1B18]">{filteredItems.length}</strong>
-        </span>
-        {(selectedCategory !== "all" || selectedRegion !== "all") && (
+      {/* Merged Catalog + Favorites Sub-Toggle Row (Reddish-beige tint, no border) */}
+      <div className="flex items-center justify-between px-0.5">
+        <div className="inline-flex items-center gap-1 bg-[#f5e6e0] p-1 rounded-2xl">
           <button
-            onClick={() => {
-              setSelectedCategory("all");
-              setSelectedRegion("all");
-              setVerifiedOnly(false);
-            }}
-            className="text-[11px] text-[#8B1E1E] hover:underline"
+            type="button"
+            onClick={() => setShowFavoritesOnly(false)}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              !showFavoritesOnly
+                ? "bg-[#661a21] text-[#fff5e4]"
+                : "text-[#280e12]/75 hover:text-[#280e12]"
+            }`}
           >
-            {language === "ky" ? "Чыпкаларды тазалоо" : "Сбросить фильтры"}
+            Все лоты
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => setShowFavoritesOnly(true)}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              showFavoritesOnly
+                ? "bg-[#661a21] text-[#fff5e4]"
+                : "text-[#280e12]/75 hover:text-[#280e12]"
+            }`}
+          >
+            <Heart
+              className={`w-3.5 h-3.5 ${
+                showFavoritesOnly ? "fill-[#fff5e4] text-[#fff5e4]" : "text-[#a13949]"
+              }`}
+            />
+            <span>
+              Избранное{favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ""}
+            </span>
+          </button>
+        </div>
+
+        <span className="text-xs font-medium text-[#91653d] tabular-nums">
+          {filteredItems.length} лота
+        </span>
       </div>
 
-      {/* Livestock Cards Grid */}
+      {/* Screen 02 Catalog Cards List */}
       {filteredItems.length === 0 ? (
-        <div className="text-center py-10 bg-white rounded-2xl border border-[#E5DFD5] p-6 space-y-2">
-          <p className="text-sm font-semibold text-[#1E1B18]">
-            {language === "ky" ? "Бул чыпкалар боюнча мал табылган жок" : "По вашему запросу ничего не найдено"}
+        <div className="bg-[#f5e6e0] rounded-3xl p-8 text-center space-y-2">
+          <p className="text-sm font-bold text-[#280e12]">
+            {showFavoritesOnly
+              ? "В избранном пока нет сохранённых лотов"
+              : "По выбранным фильтрам лотов не найдено"}
           </p>
-          <p className="text-xs text-[#6B655D]">
-            {language === "ky"
-              ? "Чыпкаларды кеңейтиңиз же башка аймакты тандаңыз."
-              : "Попробуйте изменить параметры поиска или сбросить фильтры."}
-          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setShowFavoritesOnly(false);
+              handleResetFilters();
+            }}
+            className="mt-2 px-4 py-2 rounded-2xl bg-[#661a21] text-[#fff5e4] text-xs font-semibold cursor-pointer"
+          >
+            Сбросить фильтры
+          </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {filteredItems.map((item) => (
-            <div
-              key={item.id}
-              id={`livestock-card-${item.id}`}
-              onClick={() => onSelectLivestock(item)}
-              className="group bg-white rounded-2xl border border-[#E5DFD5] hover:border-[#8B1E1E]/50 shadow-xs hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col"
-            >
-              {/* Photo & Badge */}
-              <div className="relative h-44 w-full bg-[#EFE9DF] overflow-hidden">
-                <img
-                  src={item.imageUrl}
-                  alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {filteredItems.map((item) => {
+            const isFav = favoriteIds.includes(item.id);
+            const displayTitle = item.titleRu || item.title;
+            const displayRegion = (item.regionRu || item.region).toUpperCase();
+            const initials = item.seller.farmName
+              .replace(/[«»"']/g, "")
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0])
+              .join("")
+              .toUpperCase();
 
-                {/* Verified Pill */}
-                {item.verified && (
-                  <div className="absolute top-2.5 right-2.5 bg-white/95 backdrop-blur-xs text-[#16A34A] text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1 border border-emerald-200">
-                    <CheckCircle className="w-3 h-3 text-[#16A34A]" />
-                    <span>{t.verifiedBadge}</span>
+            return (
+              <div
+                key={item.id}
+                id={`livestock-card-${item.id}`}
+                onClick={() => onSelectLivestock(item)}
+                className="bg-white rounded-[26px] shadow-xs hover:shadow-md transition-all overflow-hidden cursor-pointer flex flex-col"
+              >
+                {/* Dashed Photo Slot */}
+                <PhotoPlaceholder
+                  rounded="rounded-none"
+                  className="w-full h-48 flex flex-col justify-between p-3.5"
+                >
+                  <div className="flex items-center justify-between w-full">
+                    {item.verified ? (
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#fff5e4]/95 text-[#280e12] text-[11px] font-semibold shadow-xs">
+                        <Check className="w-3 h-3 text-[#661a21] stroke-[2.5]" />
+                        <span>Проверено Torqu</span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+
+                    <button
+                      type="button"
+                      aria-label="В избранное"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFavorite?.(item.id);
+                      }}
+                      className="w-8 h-8 rounded-full bg-[#fff5e4]/95 flex items-center justify-center text-[#280e12] hover:scale-105 transition-transform shadow-xs cursor-pointer"
+                    >
+                      <Heart
+                        className={`w-4 h-4 ${
+                          isFav
+                            ? "fill-[#661a21] text-[#661a21]"
+                            : "text-[#280e12]"
+                        }`}
+                      />
+                    </button>
                   </div>
-                )}
 
-                {/* Ustukan suitability tag */}
-                <div className="absolute bottom-2.5 left-2.5 bg-black/70 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <Sparkles className="w-2.5 h-2.5 text-[#F59E0B]" />
-                  <span>{item.ustukanCount} устукан</span>
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
-                <div>
-                  <div className="flex items-start justify-between gap-1">
-                    <h3 className="font-bold text-sm text-[#1E1B18] line-clamp-1 group-hover:text-[#8B1E1E] transition-colors">
-                      {language === "ky" ? item.titleKy : (item.titleRu || item.title)}
-                    </h3>
+                  {/* Bottom-left metadata overlay matching Screen 02 */}
+                  <div className="text-[10px] font-bold tracking-wider uppercase text-[#280e12]/80 bg-[#fff5e4]/90 self-start px-2.5 py-0.5 rounded-md">
+                    {displayRegion} · {item.videoCount || 5} ВИДЕО
                   </div>
+                </PhotoPlaceholder>
 
-                  <div className="flex items-center gap-2 text-[11px] text-[#6B655D] mt-1 flex-wrap">
-                    <span className="flex items-center gap-1">
-                      <Scale className="w-3 h-3 text-[#888177]" />
-                      <strong>{item.liveWeightKg} кг</strong> ({language === "ky" ? "эт" : "мясо"}: ~{item.cleanMeatKg} кг)
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-0.5 text-amber-600 font-semibold">
-                      <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-                      {item.rating} ({item.reviewCount})
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1 text-[11px] text-[#888177] mt-1">
-                    <MapPin className="w-3 h-3 text-[#8B1E1E] flex-shrink-0" />
-                    <span className="line-clamp-1">
-                      {language === "ky" ? (item.regionKy || item.location) : (item.regionRu || item.location)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Footer: Price & Quick Action */}
-                <div className="pt-2 border-t border-[#F0EAE1] flex items-center justify-between">
+                {/* Card Content matching Screen 02 */}
+                <div className="p-4 space-y-3">
                   <div>
-                    <span className="text-[10px] text-[#888177] block leading-none mb-0.5">
-                      {language === "ky" ? "Баасы:" : "Цена:"}
-                    </span>
-                    <span className="text-base font-bold text-[#8B1E1E]">
-                      {item.priceKgs.toLocaleString()} KGS
-                    </span>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="text-base font-bold text-[#280e12] leading-snug">
+                        {displayTitle}
+                      </h3>
+                      <span className="text-base font-extrabold text-[#661a21] whitespace-nowrap tabular-nums">
+                        {item.priceKgs.toLocaleString("ru-RU")} с
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-[#91653d] mt-1">
+                      {item.breed} · {item.liveWeightKg} кг · с доставкой
+                    </p>
                   </div>
 
-                  <button
-                    id={`btn-card-view-${item.id}`}
-                    type="button"
-                    className="px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#8B1E1E] text-[#1E1B18] hover:text-white font-semibold text-xs border border-[#D5CEC2] transition-all"
-                  >
-                    {language === "ky" ? "Паспорт" : "Паспорт"}
-                  </button>
+                  <div className="pt-2.5 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-[#280e12] text-[#fff5e4] text-[10px] font-bold flex items-center justify-center shrink-0">
+                        {initials || "АБ"}
+                      </span>
+                      <span className="font-medium text-[#280e12] truncate">
+                        {item.seller.farmName}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 text-xs font-semibold text-[#280e12] shrink-0 tabular-nums">
+                      <Star className="w-3.5 h-3.5 fill-[#caa77b] text-[#caa77b]" />
+                      <span>{item.rating.toFixed(1)}</span>
+                      <span className="text-[#91653d]">· {item.reviewCount}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Filter Modal */}
-      {showFiltersModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-[#FAF7F2] w-full max-w-md rounded-2xl p-4 sm:p-5 border border-[#8B1E1E]/30 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E5DFD5] pb-2.5">
-              <h3 className="font-bold text-base text-[#1E1B18] font-['Cinzel',serif]">
-                {language === "ky" ? "Чыпкалар" : "Фильтры поиска"}
-              </h3>
+      {/* =====================================================================
+          Screen 03 · Фильтры
+          - Compact layout so everything fits without any vertical or horizontal scroll
+          - 1 slider with 2 points per attribute (DualRangeSlider)
+          - Reddish-beige borderless panels (#f5e6e0)
+         ===================================================================== */}
+      {isFilterSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#280e12]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150"
+          onClick={() => setIsFilterSheetOpen(false)}
+        >
+          <div
+            className="w-full max-w-[410px] bg-white rounded-t-[32px] sm:rounded-[32px] px-5 py-4 space-y-3.5 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drag Handle */}
+            <div className="w-10 h-1 bg-[#e5d5ce] rounded-full mx-auto" />
+
+            {/* Header: Фильтры | Сбросить */}
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-[#280e12]">Фильтры</h2>
               <button
-                onClick={() => setShowFiltersModal(false)}
-                className="p-1 rounded-lg text-[#888177] hover:text-[#1E1B18]"
+                type="button"
+                onClick={handleResetFilters}
+                className="text-xs font-semibold text-[#91653d] hover:text-[#661a21] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                Сбросить
               </button>
             </div>
 
-            {/* Weight Slider */}
-            <div>
-              <div className="flex justify-between text-xs font-semibold text-[#4A453E] mb-1">
-                <span>{language === "ky" ? "Тирүүлөй салмак (мин.)" : "Живой вес (мин.)"}:</span>
-                <span className="text-[#8B1E1E]">{minWeight} кг +</span>
+            {/* 1. ВИД */}
+            <div className="space-y-1.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                ВИД
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {CATEGORY_CHIPS.map((cat) => {
+                  const active = selectedSpecies === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedSpecies(active ? "all" : cat.id)
+                      }
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? "bg-[#661a21] text-[#fff5e4]"
+                          : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
+                      }`}
+                    >
+                      {cat.ru}
+                    </button>
+                  );
+                })}
               </div>
-              <input
-                id="range-filter-weight"
-                type="range"
-                min="40"
-                max="450"
-                step="10"
-                value={minWeight}
-                onChange={(e) => setMinWeight(Number(e.target.value))}
-                className="w-full accent-[#8B1E1E]"
-              />
-              <div className="flex justify-between text-[10px] text-[#888177]">
-                <span>40 кг (Кой)</span>
-                <span>200 кг (Бука)</span>
-                <span>450 кг (Жылкы)</span>
+            </div>
+
+            {/* 2. ВОЗРАСТ (1 slider with 2 points) */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                  ВОЗРАСТ
+                </span>
+                <span className="text-xs font-bold text-[#280e12] tabular-nums">
+                  {minAge}–{maxAge} лет
+                </span>
               </div>
-            </div>
-
-            {/* Max Price */}
-            <div>
-              <label className="block text-xs font-semibold text-[#4A453E] mb-1">
-                {language === "ky" ? "Максималдуу баа" : "Максимальная цена"} (KGS)
-              </label>
-              <select
-                id="select-filter-max-price"
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(Number(e.target.value))}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs text-[#1E1B18]"
-              >
-                <option value={40000}>40 000 KGS чейин</option>
-                <option value={70000}>70 000 KGS чейин</option>
-                <option value={150000}>150 000 KGS чейин</option>
-                <option value={220000}>220 000 KGS чейин</option>
-                <option value={2500000}>Баардык баалар (2 500 000 сомго чейин)</option>
-              </select>
-            </div>
-
-            {/* Region */}
-            <div>
-              <label className="block text-xs font-semibold text-[#4A453E] mb-1">
-                {t.region}
-              </label>
-              <select
-                id="select-filter-region"
-                value={selectedRegion}
-                onChange={(e) => setSelectedRegion(e.target.value)}
-                className="w-full bg-white border border-[#D5CEC2] rounded-xl px-3 py-2 text-xs text-[#1E1B18]"
-              >
-                {REGIONS.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {language === "ky" ? r.nameKy : language === "ru" ? r.nameRu : r.nameEn}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Verified Only Checkbox */}
-            <label className="flex items-center gap-2 text-xs font-medium text-[#1E1B18] cursor-pointer">
-              <input
-                id="checkbox-filter-verified"
-                type="checkbox"
-                checked={verifiedOnly}
-                onChange={(e) => setVerifiedOnly(e.target.checked)}
-                className="w-4 h-4 accent-[#8B1E1E] rounded"
-              />
-              <span>{language === "ky" ? "Ветеринардык тастыктамасы бар гана малдар" : "Только с ветеринарным сертификатом"}</span>
-            </label>
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 pt-2 border-t border-[#E5DFD5]">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory("all");
-                  setSelectedRegion("all");
-                  setMinWeight(40);
-                  setMaxPrice(2500000);
-                  setVerifiedOnly(false);
+              <DualRangeSlider
+                min={1}
+                max={10}
+                step={1}
+                minValue={minAge}
+                maxValue={maxAge}
+                onChange={(newMin, newMax) => {
+                  setMinAge(newMin);
+                  setMaxAge(newMax);
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-white border border-[#D5CEC2] text-xs font-semibold text-[#6B655D] hover:bg-[#EFE9DF]"
-              >
-                {language === "ky" ? "Тазалоо" : "Сбросить"}
-              </button>
+              />
+            </div>
+
+            {/* 3. ВЕС (1 slider with 2 points) */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                  ВЕС
+                </span>
+                <span className="text-xs font-bold text-[#280e12] tabular-nums">
+                  {minWeight}–{maxWeight} кг
+                </span>
+              </div>
+              <DualRangeSlider
+                min={30}
+                max={600}
+                step={10}
+                minValue={minWeight}
+                maxValue={maxWeight}
+                onChange={(newMin, newMax) => {
+                  setMinWeight(newMin);
+                  setMaxWeight(newMax);
+                }}
+              />
+            </div>
+
+            {/* 4. ЦЕНА, СОМ (Reddish-beige borderless panels) */}
+            <div className="space-y-1.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                ЦЕНА, СОМ
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                  <span className="block text-[9px] uppercase text-[#91653d]">от</span>
+                  <input
+                    type="number"
+                    value={minPriceStr}
+                    onChange={(e) => setMinPriceStr(e.target.value)}
+                    className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
+                  />
+                </div>
+                <div className="bg-[#f5e6e0] rounded-2xl px-3.5 py-2">
+                  <span className="block text-[9px] uppercase text-[#91653d]">до</span>
+                  <input
+                    type="number"
+                    value={maxPriceStr}
+                    onChange={(e) => setMaxPriceStr(e.target.value)}
+                    className="w-full bg-transparent text-xs font-bold text-[#280e12] focus:outline-none tabular-nums"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 5. РЕГИОН */}
+            <div className="space-y-1.5">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                РЕГИОН
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: "chuy", ru: "Чуй" },
+                  { id: "issyk-kul", ru: "Иссык-Куль" },
+                  { id: "naryn", ru: "Нарын" },
+                  { id: "talas", ru: "Талас" },
+                  { id: "osh", ru: "Ош" },
+                ].map((reg) => {
+                  const active = filterRegion === reg.id;
+                  return (
+                    <button
+                      key={reg.id}
+                      type="button"
+                      onClick={() => setFilterRegion(active ? "all" : reg.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? "bg-[#661a21] text-[#fff5e4]"
+                          : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
+                      }`}
+                    >
+                      {reg.ru}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 6. Только проверенные Torqu Toggle (Borderless reddish-beige panel) */}
+            <div className="flex items-center justify-between bg-[#f5e6e0] rounded-2xl px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-4 h-4 rounded-full bg-[#661a21]/15 text-[#661a21] flex items-center justify-center">
+                  <Check className="w-3 h-3 stroke-[2.5]" />
+                </span>
+                <span className="text-xs font-semibold text-[#280e12]">
+                  Только проверенные Torqu
+                </span>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setShowFiltersModal(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#8B1E1E] text-white text-xs font-semibold hover:bg-[#781717] shadow-sm"
+                role="switch"
+                aria-checked={onlyVerifiedTorqu}
+                onClick={() => setOnlyVerifiedTorqu((v) => !v)}
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
+                  onlyVerifiedTorqu ? "bg-[#661a21]" : "bg-[#c7c6c3]"
+                }`}
               >
-                {language === "ky" ? `Көрсөтүү (${filteredItems.length})` : `Показать (${filteredItems.length})`}
+                <div
+                  className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                    onlyVerifiedTorqu ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
               </button>
             </div>
+
+            {/* Primary CTA Button: Показать N лотов */}
+            <button
+              type="button"
+              onClick={() => setIsFilterSheetOpen(false)}
+              className="w-full py-3 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] font-bold text-sm shadow-sm transition-all cursor-pointer tabular-nums"
+            >
+              Показать {filteredItems.length} лота
+            </button>
           </div>
         </div>
       )}
