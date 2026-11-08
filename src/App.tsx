@@ -721,7 +721,11 @@ export default function App() {
         aria-label="Нижняя навигация"
         className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md py-1.5 px-3 pb-[calc(0.4rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_18px_rgba(40,14,18,0.06)]"
       >
-        <div className="max-w-[440px] mx-auto flex items-center justify-around">
+        <div
+          className={`max-w-[440px] mx-auto grid items-center ${
+            userRole === "buyer" ? "grid-cols-5" : "grid-cols-4"
+          }`}
+        >
           {userRole === "buyer" ? (
             /* Buyer 5-Tab Bar: Каталог (+Избранное), Заказы, [✦ AI-Аксакал], Чаты, Профиль */
             <>
@@ -729,7 +733,7 @@ export default function App() {
                 id="nav-btn-catalog"
                 type="button"
                 onClick={() => setActiveTab("catalog")}
-                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "catalog" || activeTab === "home" || activeTab === "market"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
@@ -745,7 +749,7 @@ export default function App() {
                 id="nav-btn-orders"
                 type="button"
                 onClick={() => setActiveTab("orders")}
-                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "orders"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
@@ -763,7 +767,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleOpenChat()}
                 aria-label="AI-Аксакал"
-                className="flex flex-col items-center -mt-4 group cursor-pointer"
+                className="flex flex-col items-center justify-center -mt-4 group cursor-pointer"
               >
                 <div className="w-12 h-12 rounded-full bg-[#661a21] hover:bg-[#280e12] text-[#fff5e4] flex items-center justify-center shadow-md border-2 border-[#fff5e4] group-active:scale-95 transition-all">
                   <GeminiSparkIcon className="w-6 h-6" />
@@ -775,7 +779,7 @@ export default function App() {
                 id="nav-btn-chats"
                 type="button"
                 onClick={() => setActiveTab("chats")}
-                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-colors relative cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors relative cursor-pointer ${
                   activeTab === "chats"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
@@ -786,7 +790,7 @@ export default function App() {
                   Чаты
                 </span>
                 {unreadSellerCount > 0 && (
-                  <span className="absolute top-0.5 right-2.5 w-2 h-2 rounded-full bg-[#a13949]" />
+                  <span className="absolute top-0.5 right-1/4 w-2 h-2 rounded-full bg-[#a13949]" />
                 )}
               </button>
 
@@ -794,7 +798,7 @@ export default function App() {
                 id="nav-btn-profile"
                 type="button"
                 onClick={() => setActiveTab("profile")}
-                className={`flex flex-col items-center py-1 px-2.5 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "profile"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
@@ -807,13 +811,13 @@ export default function App() {
               </button>
             </>
           ) : (
-            /* Seller / Farmer Navigation (Screen 09 bottom bar without "Выплаты": Главная, Лоты, Заказы, Профиль) */
+            /* Seller / Farmer 4-Tab Bar (Evenly aligned 4 columns: Главная, Лоты, Заказы, Профиль) */
             <>
               <button
                 id="nav-btn-farmer-dash"
                 type="button"
                 onClick={() => setActiveTab("farmer_dashboard")}
-                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "farmer_dashboard"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
@@ -829,21 +833,23 @@ export default function App() {
                 id="nav-btn-farmer-lots"
                 type="button"
                 onClick={() => setActiveTab("farmer_livestock")}
-                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "farmer_livestock"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
                 }`}
               >
                 <List className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">Лоты</span>
+                <span className="text-[10px] font-semibold mt-0.5">
+                  Лоты
+                </span>
               </button>
 
               <button
                 id="nav-btn-farmer-orders"
                 type="button"
                 onClick={() => setActiveTab("farmer_orders")}
-                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "farmer_orders"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
@@ -859,7 +865,7 @@ export default function App() {
                 id="nav-btn-farmer-profile"
                 type="button"
                 onClick={() => setActiveTab("profile")}
-                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "profile"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
