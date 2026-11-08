@@ -285,7 +285,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 key={item.id}
                 id={`livestock-card-${item.id}`}
                 onClick={() => onSelectLivestock(item)}
-                className="bg-white rounded-[26px] shadow-xs hover:shadow-md transition-all overflow-hidden cursor-pointer flex flex-col"
+                className="bg-white rounded-[26px] shadow-[0_8px_26px_rgba(40,14,18,0.07)] hover:shadow-[0_12px_32px_rgba(40,14,18,0.12)] transition-all overflow-hidden cursor-pointer flex flex-col"
               >
                 {/* Dashed Photo Slot */}
                 <PhotoPlaceholder

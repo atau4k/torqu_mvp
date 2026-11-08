@@ -27,8 +27,8 @@ import {
   MessageCircle,
   User,
   Home,
-  Layers,
-  Wallet,
+  List,
+  Package,
 } from "lucide-react";
 
 const INITIAL_LIVESTOCK: Livestock[] = [
@@ -690,16 +690,6 @@ export default function App() {
               />
             )}
 
-            {activeTab === "farmer_payouts" && (
-              <SellerDashboard
-                language={language}
-                onOpenAddModal={() => setIsAddLivestockOpen(true)}
-                orders={orders}
-                livestockList={livestockList}
-                onSelectLivestock={(item) => setSelectedLivestock(item)}
-              />
-            )}
-
             {activeTab === "profile" && (
               <ProfileView
                 userProfile={
@@ -729,7 +719,7 @@ export default function App() {
       {/* Bottom Navigation Bar */}
       <nav
         aria-label="Нижняя навигация"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md py-1.5 px-3 pb-[calc(0.4rem+env(safe-area-inset-bottom,0px))] shadow-[0_-2px_12px_rgba(40,14,18,0.05)]"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md py-1.5 px-3 pb-[calc(0.4rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_18px_rgba(40,14,18,0.06)]"
       >
         <div className="max-w-[440px] mx-auto flex items-center justify-around">
           {userRole === "buyer" ? (
@@ -817,13 +807,13 @@ export default function App() {
               </button>
             </>
           ) : (
-            /* Seller / Farmer Navigation (Screen 09 bottom bar: Главная, Лоты, Заказы, Выплаты, Профиль) */
+            /* Seller / Farmer Navigation (Screen 09 bottom bar without "Выплаты": Главная, Лоты, Заказы, Профиль) */
             <>
               <button
                 id="nav-btn-farmer-dash"
                 type="button"
                 onClick={() => setActiveTab("farmer_dashboard")}
-                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "farmer_dashboard"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
@@ -839,13 +829,13 @@ export default function App() {
                 id="nav-btn-farmer-lots"
                 type="button"
                 onClick={() => setActiveTab("farmer_livestock")}
-                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "farmer_livestock"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
                 }`}
               >
-                <Layers className="w-5 h-5" />
+                <List className="w-5 h-5" />
                 <span className="text-[10px] font-semibold mt-0.5">Лоты</span>
               </button>
 
@@ -853,31 +843,15 @@ export default function App() {
                 id="nav-btn-farmer-orders"
                 type="button"
                 onClick={() => setActiveTab("farmer_orders")}
-                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "farmer_orders"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
                 }`}
               >
-                <ClipboardList className="w-5 h-5" />
+                <Package className="w-5 h-5" />
                 <span className="text-[10px] font-semibold mt-0.5">
                   Заказы
-                </span>
-              </button>
-
-              <button
-                id="nav-btn-farmer-payouts"
-                type="button"
-                onClick={() => setActiveTab("farmer_payouts")}
-                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-colors cursor-pointer ${
-                  activeTab === "farmer_payouts"
-                    ? "text-[#661a21]"
-                    : "text-[#91653d] hover:text-[#280e12]"
-                }`}
-              >
-                <Wallet className="w-5 h-5" />
-                <span className="text-[10px] font-semibold mt-0.5">
-                  Выплаты
                 </span>
               </button>
 
@@ -885,7 +859,7 @@ export default function App() {
                 id="nav-btn-farmer-profile"
                 type="button"
                 onClick={() => setActiveTab("profile")}
-                className={`flex flex-col items-center py-1 px-2 rounded-xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center py-1 px-3 rounded-xl transition-colors cursor-pointer ${
                   activeTab === "profile"
                     ? "text-[#661a21]"
                     : "text-[#91653d] hover:text-[#280e12]"
