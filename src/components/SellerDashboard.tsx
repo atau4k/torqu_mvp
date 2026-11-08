@@ -264,7 +264,7 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
       </div>
 
       {/* Fixed Bottom-Right "+ Добавить лот" Pill Button matching Screen 09 */}
-      <div className="fixed bottom-20 left-0 right-0 z-30 pointer-events-none">
+      <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-20 left-0 right-0 z-30 pointer-events-none">
         <div className="max-w-[440px] sm:max-w-3xl mx-auto px-4 flex justify-end">
           <button
             id="btn-farmer-add-lot"

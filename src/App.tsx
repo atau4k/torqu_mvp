@@ -590,7 +590,7 @@ export default function App() {
       />
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-[440px] sm:max-w-3xl w-full mx-auto px-4 pt-2 pb-28">
+      <main className="flex-1 max-w-[440px] sm:max-w-3xl w-full mx-auto px-4 pt-2 pb-36">
         {userRole === "buyer" ? (
           /* ================= BUYER INTERFACE ================= */
           <>
@@ -716,10 +716,10 @@ export default function App() {
         )}
       </main>
 
-      {/* Bottom Navigation Bar */}
+      {/* Bottom Navigation Bar (Raised above iOS Home Indicator bar) */}
       <nav
         aria-label="Нижняя навигация"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md py-1.5 px-3 pb-[calc(0.4rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_18px_rgba(40,14,18,0.06)]"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md pt-2 px-3 pb-[calc(1.35rem+env(safe-area-inset-bottom,0px))] sm:pb-3 shadow-[0_-4px_18px_rgba(40,14,18,0.06)]"
       >
         <div
           className={`max-w-[440px] mx-auto grid items-center ${
