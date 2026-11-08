@@ -105,19 +105,24 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
     const text = (textToSend || inputMessage).trim();
     if (!text || isLoading) return;
 
+    const nowTime = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
     const userMsg: ChatMessage = {
       id: "usr-" + Date.now(),
       sender: "user",
       text,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      timestamp: nowTime,
     };
 
+    const historySnapshot = messages.filter((m) => m.text).slice(-6);
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInputMessage("");
     setIsLoading(true);
+
+    const streamMsgId = "ak-stream-" + Date.now();
 
     try {
       const res = await fetch("/api/aksakal-chat", {
@@ -125,10 +130,71 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          conversationHistory: messages.filter((m) => m.text),
+          conversationHistory: historySnapshot,
           language: "ru",
+          stream: true,
         }),
       });
+
+      const contentType = res.headers.get("content-type") || "";
+
+      if (contentType.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let accumulated = "";
+        let buffer = "";
+        let addedBubble = false;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (payload === "[DONE]") break;
+
+            try {
+              const parsed = JSON.parse(payload);
+              if (parsed.text) {
+                accumulated += parsed.text;
+                if (!addedBubble) {
+                  addedBubble = true;
+                  setIsLoading(false);
+                  setMessages((prev) => [
+                    ...prev,
+                    {
+                      id: streamMsgId,
+                      sender: "aksakal",
+                      text: accumulated,
+                      timestamp: nowTime,
+                      source: parsed.source || "gemini-ai",
+                      model: parsed.model || "gemini-3.1-flash-lite",
+                      provider: "gemini",
+                    },
+                  ]);
+                } else {
+                  const currentText = accumulated;
+                  setMessages((prev) =>
+                    prev.map((m) =>
+                      m.id === streamMsgId ? { ...m, text: currentText } : m
+                    )
+                  );
+                }
+              }
+            } catch {}
+          }
+        }
+
+        if (accumulated.trim()) {
+          return;
+        }
+      }
 
       const data = await res.json();
       if (data && data.reply) {
@@ -136,10 +202,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           id: "ak-" + Date.now(),
           sender: "aksakal",
           text: data.reply,
-          timestamp: new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
+          timestamp: nowTime,
           source: data.source || "gemini-ai",
           model: data.model,
           provider: data.activeProvider,
@@ -155,10 +218,7 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           id: "err-" + Date.now(),
           sender: "aksakal",
           text: "**Расчёт веса и устуканов:**\n- Норма на тое: **450–500 г** чистого мяса на гостя (1 табак на 10–12 человек).\n- **Жеребец / Конь (400–420 кг живого веса)** даёт ~210–230 кг чистого мяса + казы-карта и чучук.\n- **Овца / Баран (60–65 кг живого веса)** даёт ~32–36 кг мяса и **12 основных устуканов** (баш, жамбаш, кашка жилик, жото жилик, каржилик, далы, кабырга, куйрук).",
-          timestamp: new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
+          timestamp: nowTime,
           source: "cultural-knowledge-base",
         },
       ]);

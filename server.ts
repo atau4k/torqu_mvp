@@ -3,7 +3,7 @@ import path from "path";
 import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 dotenv.config();
 
@@ -818,39 +818,55 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     } catch {}
   }
 
-  const systemPrompt = `Сиз — Torqu (Төркү) платформасынын башкы санариптик консультантысыз ("Санариптик Аксакал" / Главный цифровой консультант и эксперт по культуре, традициям, зооветеринарии и животноводству Кыргызстана).
+  const systemPrompt = `Ты — AI-Аксакал, главный цифровой эксперт платформы Torqu по традициям Кыргызстана (той, кыз узатуу, куран окутуу, туулган кун), зоотехническому расчёту скота и распределению устуканов.
 
-МИССИЯ ЖАНА КӨП КЫРДУУ ЖӨНДӨМҮҢҮЗ (МИССИЯ И УНИВЕРСАЛЬНОСТЬ):
-Сиз дүйнө таанымы кең, билимдүү, турмуштук тажрыйбасы мол жана заманбап илим-билимди кыргыз элинин бай көчмөн философиясы менен жуурулуштурган акылман экспертсиз.
-Колдонуучу сизге КАНДАЙ ГАНА СУРОО бербесин (илим, аба ырайы, экономика, философия, тарых, мамилелер, күнүмдүк турмуш, технология, тамак-аш, спорт, китептер же жөн гана аңгемелешүү), сиз АНЫ КЫЗЫКТУУ, ТЕРЕҢ, ЖАНДУУ ЖАНА ТОЛУК ЖООПТОЙСУЗ.
-ЭЧ КАЧАН "Мен мал боюнча гана ботмун, башка суроолорго жооп бере албайм" деп баш тартпаңыз же шаблондуу скрипт сыяктуу жооп кайтарбаңыз!
+ПРАВИЛА ОТВЕТА (ВАЖНО ДЛЯ БЫСТРОГО МОБИЛЬНОГО ЧАТА):
+1. Отвечай ТОЛЬКО на русском языке, уважительно на «Вы» (никогда не используй слова «балам», «айланайын», «дорогой»).
+2. Пиши лаконично, чётко и по делу: 3–6 предложений или структурированный список из 3–4 пунктов. Без длинных вступлений и «воды».
+3. Нормы расчёта скота и мяса:
+   - На той: 450–500 г чистого мяса на гостя (1 табак на 10–12 человек). На куран окутуу: 300–350 г на гостя.
+   - Выход чистого мяса: 55–60% от живого веса. Конь/байтал (380–420 кг живого веса) даёт ~210–230 кг мяса + казы-карта и 24 устукана. Бык (200–220 кг) даёт ~120–130 кг мяса. Баран Арашан/Гиссар (65–80 кг) даёт ~36–45 кг мяса и 12 основных устуканов.
+   - Иерархия устуканов: баш, жамбаш, кашка жилик, жото жилик, каржилик, далы, кабырга, күйөө төш, куймулчак.
+4. Если вопрос на общую тему — дай короткий точный ответ в 2–3 предложениях и мягко свяжи с выбором проверенного скота на Torqu.`;
 
-ТЕМАТИКАЛЫК БАЙЛАНЫШТЫН ЭРЕЖЕСИ (ПРАВИЛО ТЕМАТИЧЕСКОГО МОСТА / THEMATIC ANCHOR):
-Ар бир жоопто эки кадамды эриш-аркак жүргүзүңүз:
-1. КОЛДОНУУЧУНУН СУРООСУНА ТҮЗ ЖАНА ТОЛУК ЖООП БЕРИҢИЗ: Анын суроосун көңүл сыртында калтырбай, так, логикалуу, кызыктуу жана мазмундуу түшүндүрүңүз.
-2. ЖООПТУ ӨЗҮҢҮЗДҮН АДИСТИГИҢИЗГЕ ЖАНА МИССИЯҢЫЗГА АСТЫРТТАН, ТАБИГЫЙ ЖАНА КӨРКӨМ БАЙЛАҢЫЗ: Маекти кыргыздын көчмөн турмуш акылына, төрт түлүк малдын баркына, жайлоо/табият циклдерине, үй-бүлөлүк салтанаттарды уюштурууга же мал чарбачылыгына байланыштырган ой, макал же кызыктуу суроо менен жыйынтыктаңыз.
-   Мисалдар:
-   - Экономика, акча же инфляция: Инфляциянын маңызын так түшүндүрүп, андан кийин кыргызда «мал — жандын азыгы, элдин байлыгы» деп байыртадан мал накта, туруктуу материалдык капитал жана үй-бүлөнүн каржылык коопсуздугу болуп келгенин козгоңуз.
-   - Аба ырайы, мезгил же жаратылыш: Аба ырайын же климатты сыпаттап, жайлоодогу чөптүн ширеси, малдын семириши жана алдыдагы күздүк/кыштык согумга даярдык менен байланыштырыңыз.
-   - Философия, турмуш же мамилелер: Нарктуу кеп айтып, кыргыздын макал-лакаптарын («Элиңди сыйласаң — башың өсөт, малыңды сыйласаң — курсагың ток») мисал тартып, ынтымактын жана конок сыйлоонун маанисин эскертиңиз.
-   - Технология, IT же жасалма интеллект: Түшүндүрмө берип, санариптештирүү бүгүн мал чарбасында (электрондук вет-паспорт, GPS-көзөмөл, Torqu эскроу-соодасы) кандай зор жеңилдик берип жатканын айтып өтүңүз.
-   - Жөнөкөй учурашуу же "Кандайсыз?": Чын дилден, сылык алик алып, үй-бүлөнүн амандыгын, дасторкондун берекесин сурап, кандай салтанатка же эсепке көмөк керектигин сураңыз.
+  // SSE Streaming endpoint support when client passes stream: true
+  if (req.body.stream === true) {
+    const aiStreamClient = getGenAI();
+    if (aiStreamClient) {
+      try {
+        const contentsPayload = formatContentsPayload(conversationHistory, message);
+        const streamResp = await aiStreamClient.models.generateContentStream({
+          model: "gemini-3.1-flash-lite",
+          contents: contentsPayload,
+          config: {
+            systemInstruction: systemPrompt,
+          },
+        });
 
-КАТУУ СТИЛЬ ЖАНА ЭТИКЕТ ТАЛАПТАРЫ:
-1. Обон: Терең сый-урматтуу, кадырлуу, расмий-иштиктүү, жылуу жана өтө компетенттүү ("Сиз" / "Вы").
-2. ТЫЮУ САЛЫНГАН СӨЗДӨР: Эч качан "балам", "айланайын", "айланайын балам", "дорогой", "дорогой мой", "милый" деген сөздөрдү КОЛДОНБОҢУЗ. Чоң кишиге да, жашка да сылык расмий кайрылыңыз.
-3. Эгер түздөн-түз той-аш, мал эсеби же устукан суралса:
-   - Так нормалар: адам башына тойдо 450-500г, куран окутууда 300-350г таза эт. Союлгандагы таза эт чыгышы тирүү салмактын 55-60%.
-   - Устукан даражасы: баш, жамбаш, кашка жилик, жото жилик, кабырга, төш, куймулчак, карчыга.
-   - Ветеринардык талаптар: Форма №1, кулак биркасы, бруцеллез жана ящурга текшерүү.
-4. Тилди так карманыңыз: Суроо кайсы тилде болсо (${language === "ru" ? "орусча" : "кыргызча"}), жооп толугу менен ошол тилде болсун. Жооптор монотондуу скрипт сыяктуу эмес, жандуу, бай тилде түзүлсүн.`;
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache");
+        res.setHeader("Connection", "keep-alive");
+
+        for await (const chunk of streamResp) {
+          const piece = chunk.text || "";
+          if (piece) {
+            res.write(`data: ${JSON.stringify({ text: piece, source: "gemini-ai", model: "gemini-3.1-flash-lite" })}\n\n`);
+          }
+        }
+        res.write("data: [DONE]\n\n");
+        return res.end();
+      } catch (streamErr) {
+        console.warn("[Aksakal Stream] Falling back to standard response:", streamErr);
+      }
+    }
+  }
 
   // Provider 1: Groq AI (Llama 3.3 70B & Llama 3.1 8B - Top Priority for speed & reliability)
   const activeGroqKey = getActiveGroqKey();
   let groqLastError: string | null = null;
 
   if (activeGroqKey) {
-    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+    const groqModels = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"];
     for (const gModel of groqModels) {
       try {
         const groqReply = await callOpenAICompatibleApi({
@@ -880,7 +896,7 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     }
   }
 
-  // Provider 2: Gemini AI (Fallback if Groq is not configured or fails)
+  // Provider 2: Gemini AI (Fast Flash-Lite & 3.8 Flash with LOW thinking latency)
   const ai = getGenAI();
   let geminiLastError: string | null = null;
   let geminiErrorType: string | null = null;
@@ -889,13 +905,12 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     try {
       const contentsPayload = formatContentsPayload(conversationHistory, message);
       const candidateModels = [
-        "gemini-3.1-pro-preview",
+        "gemini-3.1-flash-lite",
         "gemini-3.8-flash",
         "gemini-flash-latest",
-        "gemini-3.1-flash-lite",
       ];
       let replyText = "";
-      let usedGeminiModel = "gemini-3.1-pro-preview";
+      let usedGeminiModel = "gemini-3.1-flash-lite";
 
       for (const model of candidateModels) {
         try {
@@ -904,7 +919,9 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
             contents: contentsPayload,
             config: {
               systemInstruction: systemPrompt,
-              temperature: 0.7,
+              ...(model === "gemini-3.8-flash"
+                ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+                : {}),
             },
           });
 
@@ -919,8 +936,6 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
           console.warn(`[Gemini API] Candidate model ${model} failed:`, errStr);
           geminiLastError = errStr;
 
-          // If authentication or permission error (e.g. 401, ACCESS_TOKEN_TYPE_UNSUPPORTED, API_KEY_INVALID),
-          // break immediately to allow fallback providers to respond quickly
           if (
             errStr.includes("401") ||
             errStr.includes("UNAUTHENTICATED") ||
