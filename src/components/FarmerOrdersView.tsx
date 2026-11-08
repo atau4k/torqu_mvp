@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { OrderItem, Language, UserProfile } from "../types";
+import { PhotoPlaceholder } from "./BrandAssets";
+import { formatOrderDateRu } from "./OrdersView";
 import {
-  Package,
   ShieldCheck,
   Calendar,
   MapPin,
   Phone,
   Truck,
   CheckCircle2,
-  Clock,
-  ArrowUpRight,
   User,
+  ChevronLeft,
 } from "lucide-react";
 
 interface FarmerOrdersViewProps {
@@ -19,13 +19,18 @@ interface FarmerOrdersViewProps {
   userProfile?: UserProfile;
 }
 
+/**
+ * Входящие заказы покупателей (в кабинете фермера):
+ * - "Сумма на гарантийном счете" выровнена строго влево (text-left)
+ * - Краткие карточки лотов, при клике на которые открывается подробная информация о лоте и заказчике
+ * - Везде используется просто "Доставка" (без "Доставка Torqu")
+ * - Панели с красновато-бежевым оттенком (#f5e6e0) без обводки и мягкие тени карточек
+ */
 export const FarmerOrdersView: React.FC<FarmerOrdersViewProps> = ({
   orders,
-  language,
-  userProfile,
 }) => {
-  const isKy = language === "ky";
   const [orderStatuses, setOrderStatuses] = useState<Record<string, string>>({});
+  const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
 
   const handleUpdateStatus = (orderId: string, newStatus: string) => {
     setOrderStatuses((prev) => ({ ...prev, [orderId]: newStatus }));
@@ -34,161 +39,208 @@ export const FarmerOrdersView: React.FC<FarmerOrdersViewProps> = ({
   const totalRevenueHeld = orders.reduce((sum, o) => sum + o.totalAmount, 0);
 
   return (
-    <div className="space-y-4">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5DFD5] pb-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base sm:text-lg font-bold text-[#1E1B18] font-['Cinzel',serif]">
-              {isKy ? "Сатуулар жана кардарлардын буйрутмалары" : "Входящие заказы покупателей"}
-            </h2>
-            <span className="text-[10px] bg-[#D97706] text-white px-2 py-0.5 rounded font-bold uppercase">
-              B2B Escrow
-            </span>
-          </div>
-          <p className="text-xs text-[#6B655D]">
-            {isKy
-              ? "Сатып алуучулардын каражаттары эскроу-депозитте тоңдурулган. Малды тапшыргандан кийин акча чыгарылат."
-              : "Оплата покупателей заблокирована на эскроу-счете. Средства поступят на счет сразу после приемки."}
+    <div className="space-y-4 pb-10">
+      {/* Header */}
+      <div className="space-y-3 pt-1">
+        <div className="text-left">
+          <h2 className="text-xl font-extrabold text-[#280e12]">
+            Входящие заказы покупателей
+          </h2>
+          <p className="text-xs text-[#91653d] mt-0.5">
+            Нажмите на карточку заказа, чтобы посмотреть подробности по лоту и заказчику
           </p>
         </div>
 
-        {/* Escrow Payout Counter */}
-        <div className="bg-[#FAF2E8] border border-[#E9DFD0] px-3.5 py-2 rounded-xl text-right flex-shrink-0">
-          <span className="text-[10px] text-[#888177] block font-medium">
-            {isKy ? "Эскроудогу жалпы каражат:" : "Сумма на гарантийном счете:"}
+        {/* Left-aligned "Сумма на гарантийном счете" card */}
+        <div className="bg-[#f5e6e0] px-4 py-3.5 rounded-[22px] text-left">
+          <span className="text-[11px] text-[#91653d] block font-semibold">
+            Сумма на гарантийном счете:
           </span>
-          <strong className="text-base font-black text-[#8B1E1E]">
-            {totalRevenueHeld.toLocaleString()} KGS
+          <strong className="text-xl font-extrabold text-[#661a21] tabular-nums block mt-0.5">
+            {totalRevenueHeld.toLocaleString("ru-RU")} с
           </strong>
         </div>
       </div>
 
-      {/* Orders List */}
-      {orders.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-2xl border border-[#E5DFD5] p-6 space-y-2">
-          <Package className="w-12 h-12 mx-auto text-[#888177]" />
-          <p className="text-sm font-semibold text-[#1E1B18]">
-            {isKy ? "Азырынча жаңы буйрутмалар жок" : "Пока нет входящих заказов"}
-          </p>
-          <p className="text-xs text-[#6B655D]">
-            {isKy
-              ? "Малдарыңызды катало淘宝ка чыгарыңыз, сатып алуучулар той-калькулятор аркылуу тандашат."
-              : "Добавьте больше скота с ветеринарными паспортами для привлечения клиентов."}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {orders.map((order) => {
-            const currentStatus = orderStatuses[order.id] || order.status;
-            return (
-              <div
-                key={order.id}
-                className="bg-white rounded-2xl border border-[#E5DFD5] p-4 shadow-xs space-y-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F0EAE1] pb-2.5">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#8B1E1E]">
-                        № {order.id}
-                      </span>
-                      <span
-                        className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
-                          currentStatus === "Delivered"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : currentStatus === "In Delivery"
-                            ? "bg-purple-100 text-purple-800"
-                            : "bg-blue-100 text-blue-800"
-                        }`}
-                      >
-                        {currentStatus === "Delivered"
-                          ? (isKy ? "Жеткирилди (Төлөм бошотулду)" : "Доставлено (Оплата разблокирована)")
-                          : currentStatus === "In Delivery"
-                          ? (isKy ? "Жолдо / Жеткирүүдө" : "В пути / Отгружено")
-                          : (isKy ? "Эскроудо бекитилди" : "Ожидает отгрузки")}
-                      </span>
-                    </div>
+      {/* Brief Cards List -> Click opens full Lot & Customer Details */}
+      <div className="space-y-2.5">
+        {orders.map((order) => {
+          const currentStatus = orderStatuses[order.id] || order.status;
+          const cleanNumber = order.id.replace(/^ORD-/i, "");
+          const formattedDate = formatOrderDateRu(order.eventDate || order.createdAt);
 
-                    <h3 className="font-bold text-sm text-[#1E1B18] mt-1">
-                      {order.livestockTitle}
-                    </h3>
-                  </div>
-
-                  <div className="sm:text-right">
-                    <span className="text-[10px] text-[#888177] block">
-                      {isKy ? "Түшө турган сумма:" : "Сумма выплаты фермеру:"}
-                    </span>
-                    <strong className="text-base font-bold text-[#8B1E1E]">
-                      {order.totalAmount.toLocaleString()} KGS
-                    </strong>
-                  </div>
-                </div>
-
-                {/* Buyer and Event Details */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#4A453E] bg-[#FAF7F2] p-3 rounded-xl border border-[#E5DFD5]">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5 font-bold text-[#1E1B18]">
-                      <User className="w-3.5 h-3.5 text-[#8B1E1E]" />
-                      <span>{order.buyerName}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[#6B655D]">
-                      <Phone className="w-3.5 h-3.5 text-[#888177]" />
-                      <a href={`tel:${order.buyerPhone}`} className="text-blue-700 underline font-medium">
-                        {order.buyerPhone}
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#D97706]" />
-                      <span>
-                        {isKy ? "Салтанат күнү:" : "Дата тоя:"}{" "}
-                        <strong>{order.eventDate} ({order.eventType})</strong>
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[#6B655D]">
-                      <MapPin className="w-3.5 h-3.5 text-[#888177]" />
-                      <span className="truncate">{order.deliveryAddress}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Status Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                    <span>
-                      {isKy
-                        ? "Каражат кепилдик банк-эсебинде тоңдурулган"
-                        : "Средства заморожены на счете гаранта"}
-                    </span>
-                  </div>
-
+          return (
+            <div
+              key={order.id}
+              onClick={() => setSelectedOrder(order)}
+              className="bg-white rounded-[22px] p-4 shadow-[0_6px_22px_rgba(40,14,18,0.06)] hover:shadow-[0_8px_26px_rgba(40,14,18,0.1)] transition-all cursor-pointer flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <PhotoPlaceholder
+                  rounded="rounded-2xl"
+                  className="w-12 h-12 shrink-0"
+                />
+                <div className="min-w-0 text-left">
                   <div className="flex items-center gap-2">
-                    {currentStatus !== "Delivered" && (
-                      <button
-                        onClick={() =>
-                          handleUpdateStatus(
-                            order.id,
-                            currentStatus === "Confirmed" ? "In Delivery" : "Delivered"
-                          )
-                        }
-                        className="px-3 py-1.5 rounded-xl bg-[#8B1E1E] hover:bg-[#731717] text-white text-xs font-bold shadow-xs active:scale-95 transition-all flex items-center gap-1"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>
-                          {currentStatus === "Confirmed"
-                            ? (isKy ? "Жөнөтүлдү деп белгилөө" : "Отметить отправку")
-                            : (isKy ? "Тапшырылды деп тастыктоо" : "Подтвердить вручение")}
-                        </span>
-                      </button>
-                    )}
+                    <span className="text-[11px] font-bold text-[#91653d] font-mono tabular-nums">
+                      № {cleanNumber}
+                    </span>
+                    <span className="text-[10px] text-[#91653d]">
+                      · {formattedDate}
+                    </span>
                   </div>
+                  <h3 className="font-extrabold text-sm text-[#280e12] truncate mt-0.5">
+                    {order.livestockTitle}
+                  </h3>
+                  <p className="text-[11px] text-[#91653d] truncate">
+                    Заказчик: {order.buyerName} · Доставка
+                  </p>
                 </div>
               </div>
-            );
-          })}
+
+              <div className="text-right shrink-0 space-y-1">
+                <strong className="block text-sm font-extrabold text-[#661a21] tabular-nums">
+                  {order.totalAmount.toLocaleString("ru-RU")} с
+                </strong>
+                <span
+                  className={`inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                    currentStatus === "Delivered"
+                      ? "bg-[#e3f1e8] text-[#28664b]"
+                      : "bg-[#f5e6e0] text-[#661a21]"
+                  }`}
+                >
+                  {currentStatus === "Delivered"
+                    ? "Доставлен"
+                    : currentStatus === "In Delivery"
+                    ? "В пути"
+                    : "Новая"}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Detailed Order & Customer Modal */}
+      {selectedOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-[#280e12]/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150"
+          onClick={() => setSelectedOrder(null)}
+        >
+          <div
+            className="w-full max-w-[410px] bg-white rounded-t-[32px] sm:rounded-[32px] p-5 space-y-3.5 shadow-2xl overflow-hidden text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#280e12]">
+                    № {selectedOrder.id.replace(/^ORD-/i, "")} ·{" "}
+                    {selectedOrder.livestockTitle}
+                  </h3>
+                  <span className="text-[11px] text-[#91653d]">
+                    Подробная информация о лоте и заказчике
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Lot Price Breakdown */}
+            <div className="bg-[#f5e6e0] rounded-2xl p-3.5 space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-[#91653d]">Стоимость скота</span>
+                <strong className="text-[#280e12] tabular-nums">
+                  {selectedOrder.priceKgs.toLocaleString("ru-RU")} с
+                </strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#91653d]">Доставка</span>
+                <strong className="text-[#280e12] tabular-nums">
+                  {selectedOrder.deliveryFee.toLocaleString("ru-RU")} с
+                </strong>
+              </div>
+              <div className="flex justify-between pt-1.5 border-t border-[#280e12]/10 text-sm">
+                <span className="font-bold text-[#280e12]">
+                  Сумма на гарантийном счете
+                </span>
+                <strong className="font-extrabold text-[#661a21] tabular-nums">
+                  {selectedOrder.totalAmount.toLocaleString("ru-RU")} с
+                </strong>
+              </div>
+            </div>
+
+            {/* Customer Details */}
+            <div className="bg-[#f5e6e0] rounded-2xl p-3.5 space-y-2 text-xs text-[#280e12]">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#91653d]">
+                ДАННЫЕ ЗАКАЗЧИКА
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 font-bold">
+                  <User className="w-3.5 h-3.5 text-[#661a21]" />
+                  {selectedOrder.buyerName}
+                </span>
+                <a
+                  href={`tel:${selectedOrder.buyerPhone}`}
+                  className="flex items-center gap-1 font-bold text-[#661a21] underline tabular-nums"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  {selectedOrder.buyerPhone}
+                </a>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#91653d] shrink-0" />
+                <span>{selectedOrder.deliveryAddress}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Truck className="w-3.5 h-3.5 text-[#661a21]" />
+                  <span>Получение: Доставка</span>
+                </span>
+                <span className="flex items-center gap-1 font-semibold text-[#91653d]">
+                  <Calendar className="w-3.5 h-3.5 text-[#661a21]" />
+                  {formatOrderDateRu(selectedOrder.eventDate)}
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-[#f5e6e0] rounded-2xl p-3 flex items-center gap-2 text-xs text-[#280e12]">
+              <ShieldCheck className="w-4 h-4 text-[#661a21] shrink-0" />
+              <span>Средства заморожены на счете до подтверждения приёмки</span>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="px-5 py-3 rounded-2xl bg-[#f5e6e0] text-[#280e12] font-bold text-xs cursor-pointer"
+              >
+                Закрыть
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const curr =
+                    orderStatuses[selectedOrder.id] || selectedOrder.status;
+                  handleUpdateStatus(
+                    selectedOrder.id,
+                    curr === "Confirmed" ? "In Delivery" : "Delivered"
+                  );
+                  setSelectedOrder(null);
+                }}
+                className="flex-1 py-3 px-4 rounded-2xl bg-[#661a21] hover:bg-[#280e12] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Отметить отправку</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
