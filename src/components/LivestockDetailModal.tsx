@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import { Livestock, Language, UserRole } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
+import {
+  PhotoPlaceholder,
+  TORQU_IMAGES,
+  getLivestockImage,
+} from "./BrandAssets";
 import {
   ChevronLeft,
   ChevronRight,
@@ -63,11 +67,25 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
       ? livestock.breed.split(" ")[0]
       : livestock.breed;
 
+  const primaryPhoto = getLivestockImage(
+    displayTitle || livestock.category,
+    livestock.imageUrl
+  );
+  const galleryPhotos = [
+    primaryPhoto,
+    TORQU_IMAGES.horsePasture,
+    TORQU_IMAGES.bullBarn,
+    TORQU_IMAGES.sheepFlock,
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/70 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
       <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
-        {/* Top Hero Dashed Photo Slot (Screen 04) */}
+        {/* Top Hero Photo Slot (Screen 04) */}
         <PhotoPlaceholder
+          src={galleryPhotos[slideIndex % galleryPhotos.length]}
+          alt={displayTitle}
+          scrim
           rounded="rounded-none"
           className="w-full h-44 sm:h-56 flex flex-col justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:pt-4 pb-4 shrink-0"
         >
@@ -109,8 +127,8 @@ export const LivestockDetailModal: React.FC<LivestockDetailModalProps> = ({
                 onClick={() => setSlideIndex(dot)}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
                   slideIndex === dot
-                    ? "w-5 bg-[#661a21]"
-                    : "w-1.5 bg-[#280e12]/35"
+                    ? "w-5 bg-[#fff5e4]"
+                    : "w-1.5 bg-[#fff5e4]/45"
                 }`}
               />
             ))}

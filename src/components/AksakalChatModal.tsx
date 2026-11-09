@@ -2,7 +2,11 @@ import React, { useState, useEffect, useRef } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import { ChatMessage, Language } from "../types";
-import { GeminiSparkIcon, PhotoPlaceholder } from "./BrandAssets";
+import {
+  GeminiSparkIcon,
+  PhotoPlaceholder,
+  TORQU_IMAGES,
+} from "./BrandAssets";
 import { ChevronLeft, Send } from "lucide-react";
 
 interface AksakalChatModalProps {
@@ -245,6 +249,8 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
             </button>
 
             <PhotoPlaceholder
+              src={TORQU_IMAGES.aksakalAvatar}
+              alt="AI-Аксакал"
               rounded="rounded-full"
               className="w-9 h-9 shrink-0"
             />

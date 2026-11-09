@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Language, OrderItem, Livestock } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
+import { PhotoPlaceholder, getLivestockImage } from "./BrandAssets";
 import {
   Bell,
   Clock,
@@ -239,6 +239,8 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <PhotoPlaceholder
+                    src={getLivestockImage(req.title)}
+                    alt={req.title}
                     rounded="rounded-2xl"
                     className="w-12 h-12 shrink-0"
                   />
@@ -326,6 +328,8 @@ export const SellerDashboard: React.FC<SellerDashboardProps> = ({
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <PhotoPlaceholder
+                    src={getLivestockImage(selectedRequest.title)}
+                    alt={selectedRequest.title}
                     rounded="rounded-xl"
                     className="w-12 h-12 shrink-0"
                   />

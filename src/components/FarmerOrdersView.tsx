@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { OrderItem, Language, UserProfile } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
+import { PhotoPlaceholder, getLivestockImage } from "./BrandAssets";
 import { formatOrderDateRu } from "./OrdersView";
 import {
   ShieldCheck,
@@ -77,6 +77,8 @@ export const FarmerOrdersView: React.FC<FarmerOrdersViewProps> = ({
             >
               <div className="flex items-center gap-3 min-w-0">
                 <PhotoPlaceholder
+                  src={getLivestockImage(order.livestockTitle)}
+                  alt={order.livestockTitle}
                   rounded="rounded-2xl"
                   className="w-12 h-12 shrink-0"
                 />

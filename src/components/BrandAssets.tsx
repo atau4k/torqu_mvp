@@ -112,31 +112,114 @@ export const GeminiSparkIcon: React.FC<GeminiSparkIconProps> = ({
   </svg>
 );
 
+export const TORQU_IMAGES = {
+  stallionBarn: "/src/assets/images/kyrgyz_stallion_barn_1794235372825.jpg",
+  sheepFlock: "/src/assets/images/hissar_sheep_flock_1794235374107.jpg",
+  bullBarn: "/src/assets/images/alatau_bull_barn_1794235376161.jpg",
+  horsePasture: "/src/assets/images/kyrgyz_horse_pasture_1794235376995.jpg",
+  goatFlock: "/src/assets/images/kyrgyz_mountain_goats_1794238965126.jpg",
+  aksakalAvatar: "/src/assets/images/aksakal_elder_portrait_1794235378170.jpg",
+} as const;
+
+export function getLivestockImage(
+  titleOrCategory?: string,
+  explicitUrl?: string
+): string {
+  if (explicitUrl && explicitUrl.trim() && !explicitUrl.includes("unsplash.com")) {
+    return explicitUrl;
+  }
+  const q = (titleOrCategory || "").toLowerCase();
+  if (q.includes("коз") || q.includes("goat") || q.includes("эчки")) {
+    return TORQU_IMAGES.goatFlock;
+  }
+  if (
+    q.includes("овц") ||
+    q.includes("баран") ||
+    q.includes("кочкор") ||
+    q.includes("sheep")
+  ) {
+    return TORQU_IMAGES.sheepFlock;
+  }
+  if (
+    q.includes("быч") ||
+    q.includes("бык") ||
+    q.includes("коров") ||
+    q.includes("бука") ||
+    q.includes("bull") ||
+    q.includes("cow") ||
+    q.includes("крс")
+  ) {
+    return TORQU_IMAGES.bullBarn;
+  }
+  if (q.includes("пастбищ") || q.includes("байтал") || q.includes("кобыл")) {
+    return TORQU_IMAGES.horsePasture;
+  }
+  return TORQU_IMAGES.stallionBarn;
+}
+
 interface PhotoPlaceholderProps {
   className?: string;
   rounded?: string;
   dark?: boolean;
+  src?: string;
+  alt?: string;
+  dashed?: boolean;
+  scrim?: boolean;
   children?: React.ReactNode;
 }
 
 /**
- * Pure solid beige-gray block with a dashed border (черточки) and zero text inside,
- * allowing the user to insert their own photos later.
+ * High-fidelity image container with resilient fallback and optional dashed upload mode.
  */
 export const PhotoPlaceholder: React.FC<PhotoPlaceholderProps> = ({
   className = "w-full h-44",
   rounded = "rounded-2xl",
   dark = false,
+  src,
+  alt = "Torqu",
+  dashed = false,
+  scrim = false,
   children,
 }) => {
+  const [imgError, setImgError] = React.useState(false);
+
+  if (dashed) {
+    return (
+      <div
+        className={`relative overflow-hidden ${rounded} ${
+          dark
+            ? "bg-[#3b181d] border-2 border-dashed border-[#caa77b]/45"
+            : "bg-[#f5e6e0]/75 border-2 border-dashed border-[#c9b2a8]"
+        } ${className}`}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  const resolvedSrc = src || TORQU_IMAGES.stallionBarn;
+
   return (
     <div
       className={`relative overflow-hidden ${rounded} ${
-        dark
-          ? "bg-[#3b181d] border-2 border-dashed border-[#caa77b]/45"
-          : "bg-[#e5dec9] border-2 border-dashed border-[#91653d]/55"
+        dark ? "bg-[#280e12]" : "bg-[#e5dec9]"
       } ${className}`}
     >
+      {!imgError && resolvedSrc && (
+        <img
+          src={resolvedSrc}
+          alt={alt}
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
+          className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+        />
+      )}
+      {scrim && (
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-[#1a080b]/80 via-[#1a080b]/25 to-[#1a080b]/20 pointer-events-none"
+          aria-hidden="true"
+        />
+      )}
       {children}
     </div>
   );

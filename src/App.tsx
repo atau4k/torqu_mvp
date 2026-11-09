@@ -12,7 +12,7 @@ import { ProfileView } from "./components/ProfileView";
 import { FarmerOrdersView } from "./components/FarmerOrdersView";
 import { FarmerLivestockManager } from "./components/FarmerLivestockManager";
 import { SellerChatsView } from "./components/SellerChatsView";
-import { GeminiSparkIcon } from "./components/BrandAssets";
+import { GeminiSparkIcon, TORQU_IMAGES } from "./components/BrandAssets";
 import {
   Livestock,
   Language,
@@ -46,7 +46,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     regionKy: "Иссык-Куль",
     regionRu: "Иссык-Куль",
     location: "Иссык-Куль · Чолпон-Ата",
-    imageUrl: "",
+    imageUrl: TORQU_IMAGES.stallionBarn,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1042",
     vetInspector: "А. Токтогулов",
@@ -90,7 +90,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     regionKy: "Чуй",
     regionRu: "Чуй",
     location: "Чуйская область · Сокулук",
-    imageUrl: "",
+    imageUrl: TORQU_IMAGES.sheepFlock,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1048",
     vetInspector: "А. Токтогулов",
@@ -134,7 +134,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     regionKy: "Нарын",
     regionRu: "Нарын",
     location: "Нарын · Ат-Башы",
-    imageUrl: "",
+    imageUrl: TORQU_IMAGES.bullBarn,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1055",
     vetInspector: "Б. Касымов",
@@ -178,7 +178,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     regionKy: "Талас",
     regionRu: "Талас",
     location: "Талас · Бакай-Ата",
-    imageUrl: "",
+    imageUrl: TORQU_IMAGES.goatFlock,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1061",
     vetInspector: "А. Токтогулов",

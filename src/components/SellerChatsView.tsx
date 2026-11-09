@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Language, SellerChatThread, Livestock } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
+import { PhotoPlaceholder, getLivestockImage } from "./BrandAssets";
 import { ChevronLeft, Send, CheckCircle2, Phone } from "lucide-react";
 
 interface SellerChatsViewProps {
@@ -90,6 +90,8 @@ export const SellerChatsView: React.FC<SellerChatsViewProps> = ({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <PhotoPlaceholder
+              src={getLivestockImage(activeThread.livestockTitle)}
+              alt={activeThread.livestockTitle}
               rounded="rounded-xl"
               className="w-10 h-10 shrink-0"
             />

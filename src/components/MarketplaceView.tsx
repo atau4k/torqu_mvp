@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Livestock, Language } from "../types";
-import { PhotoPlaceholder, DualRangeSlider } from "./BrandAssets";
+import {
+  PhotoPlaceholder,
+  DualRangeSlider,
+  getLivestockImage,
+} from "./BrandAssets";
 import {
   Search,
   SlidersHorizontal,
@@ -288,8 +292,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 onClick={() => onSelectLivestock(item)}
                 className="bg-white rounded-[26px] shadow-[0_8px_26px_rgba(40,14,18,0.07)] hover:shadow-[0_12px_32px_rgba(40,14,18,0.12)] transition-all overflow-hidden cursor-pointer flex flex-col"
               >
-                {/* Dashed Photo Slot */}
+                {/* Livestock Photo Slot (Screen 02) */}
                 <PhotoPlaceholder
+                  src={getLivestockImage(
+                    displayTitle || item.category,
+                    item.imageUrl
+                  )}
+                  alt={displayTitle}
+                  scrim
                   rounded="rounded-none"
                   className="w-full h-48 flex flex-col justify-between p-3.5"
                 >
@@ -323,7 +333,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </div>
 
                   {/* Bottom-left metadata overlay matching Screen 02 */}
-                  <div className="text-[10px] font-bold tracking-wider uppercase text-[#280e12]/80 bg-[#fff5e4]/90 self-start px-2.5 py-0.5 rounded-md">
+                  <div className="text-[10px] font-bold tracking-wider uppercase text-[#fff5e4] drop-shadow-xs self-start px-1 py-0.5">
                     {displayRegion}
                   </div>
                 </PhotoPlaceholder>

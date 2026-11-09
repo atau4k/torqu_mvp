@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Language, UserProfile, UserRole } from "../types";
-import { TorquLogo, PhotoPlaceholder } from "./BrandAssets";
+import { TorquLogo, TORQU_IMAGES } from "./BrandAssets";
 import { CheckCircle2, ShieldCheck, Truck, ChevronRight } from "lucide-react";
 
 interface RegistrationModalProps {
@@ -15,8 +15,8 @@ interface RegistrationModalProps {
 
 /**
  * Screen 01 · Вход ("Скот без базара")
- * Russian-only interface, no language toggle, no inner scroll when content fits,
- * and updated Torqu logo with the 'T' crossbar.
+ * Full-bleed atmospheric stallion barn photography with warm dark burgundy scrim,
+ * Russian-only interface, and Torqu logo at top-left matching Screen 01.
  */
 export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   isOpen,
@@ -53,27 +53,28 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/90 backdrop-blur-xs p-0 sm:p-4 overflow-hidden">
       <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-auto sm:rounded-[36px] bg-[#280e12] text-[#fff5e4] flex flex-col justify-between overflow-hidden shadow-2xl">
-        {/* Top Dashed Photo Slot Background (Screen 01) */}
-        <div className="p-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:pt-3 pb-0 shrink-0">
-          <PhotoPlaceholder
-            dark
-            rounded="rounded-[26px]"
-            className="w-full h-40 sm:h-48 flex flex-col justify-between p-4"
-          >
-            {/* Top Bar inside Hero Slot: Torqu Logo only (no language switcher) */}
-            <div className="flex items-center justify-between w-full z-10">
-              <TorquLogo className="h-8" color="#fff5e4" />
-            </div>
-          </PhotoPlaceholder>
+        {/* Full-bleed Stallion Barn Hero Photo + Dark Burgundy Gradient Scrim (matching Screen 01) */}
+        <div className="absolute inset-x-0 top-0 h-[68%] pointer-events-none select-none overflow-hidden">
+          <img
+            src={TORQU_IMAGES.stallionBarn}
+            alt="Скот без базара — Torqu"
+            className="w-full h-full object-cover object-center scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#280e12]/45 via-[#280e12]/65 to-[#280e12]" />
+        </div>
+
+        {/* Top Bar: Torqu Logo */}
+        <div className="relative z-10 px-6 pt-[calc(1rem+env(safe-area-inset-top,0px))] sm:pt-5 pb-2 shrink-0 flex items-center justify-between">
+          <TorquLogo className="h-8" color="#fff5e4" />
         </div>
 
         {/* Center Typography & Value Props (matching Screen 01) */}
-        <div className="px-6 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-4 flex-1 min-h-0 flex flex-col justify-between">
-          <div>
+        <div className="relative z-10 px-6 pt-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 flex-1 min-h-0 flex flex-col justify-between">
+          <div className="mt-auto mb-4">
             <p className="text-[10px] font-mono tracking-widest uppercase text-[#caa77b] mb-1.5">
-              МОБИЛЬНЫЙ МАРКЕТПЛЕЙС СКОТА
+              // МОБИЛЬНЫЙ МАРКЕТПЛЕЙС СКОТА
             </p>
-            <h1 className="text-3xl sm:text-[38px] font-extrabold leading-[1.03] tracking-tight text-[#fff5e4]">
+            <h1 className="text-4xl sm:text-[42px] font-extrabold leading-[1.02] tracking-tight text-[#fff5e4] drop-shadow-xs">
               Скот
               <br />
               <span className="text-[#caa77b]">без</span>
@@ -81,7 +82,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               базара
             </h1>
 
-            <ul className="mt-3 space-y-2 text-xs text-[#fff5e4]/90">
+            <ul className="mt-4 space-y-2 text-xs text-[#fff5e4]/95">
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-[#caa77b] shrink-0" />
                 <span>Без посредников: напрямую от фермера</span>

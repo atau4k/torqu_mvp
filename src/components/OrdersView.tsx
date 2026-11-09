@@ -1,6 +1,6 @@
 import React from "react";
 import { OrderItem, Language } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
+import { PhotoPlaceholder, getLivestockImage } from "./BrandAssets";
 import { ShieldCheck, Calendar, MapPin, FileText } from "lucide-react";
 
 interface OrdersViewProps {
@@ -80,6 +80,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <PhotoPlaceholder
+                    src={getLivestockImage(order.livestockTitle)}
+                    alt={order.livestockTitle}
                     rounded="rounded-2xl"
                     className="w-12 h-12 shrink-0"
                   />

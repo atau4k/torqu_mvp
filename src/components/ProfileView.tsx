@@ -1,6 +1,6 @@
 import React from "react";
 import { UserProfile, Language, OrderItem, Livestock } from "../types";
-import { PhotoPlaceholder, TorquLogo } from "./BrandAssets";
+import { PhotoPlaceholder, TorquLogo, TORQU_IMAGES } from "./BrandAssets";
 import {
   Phone,
   MapPin,
@@ -43,8 +43,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="bg-gradient-to-br from-[#661a21] to-[#280e12] text-[#fff5e4] rounded-[28px] p-5 space-y-4 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3.5">
-            {/* Dashed Avatar Slot */}
+            {/* Profile Avatar */}
             <PhotoPlaceholder
+              src={TORQU_IMAGES.aksakalAvatar}
+              alt={userProfile.name}
               dark
               rounded="rounded-full"
               className="w-14 h-14 shrink-0"

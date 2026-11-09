@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Livestock, Language, UserRole } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
-import { ChevronLeft, Check, FileText } from "lucide-react";
+import { PhotoPlaceholder, getLivestockImage } from "./BrandAssets";
+import { ChevronLeft, Check, FileText, Play } from "lucide-react";
 
 interface VetVerificationModalProps {
   isOpen: boolean;
@@ -163,13 +163,28 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
           ))}
         </div>
 
-        {/* Video Inspection Slot: Pure Dashed Placeholder */}
-        <div className="space-y-1 shrink-0">
-          <PhotoPlaceholder rounded="rounded-2xl" className="w-full h-18 sm:h-20" />
-          <div className="flex items-center justify-between px-1 text-[10px] text-[#91653d]">
-            <span>Видео осмотра · 1:24</span>
-            <span className="font-mono">{reportNum}</span>
-          </div>
+        {/* Video Inspection Preview matching Screen 05 */}
+        <div className="shrink-0">
+          <PhotoPlaceholder
+            src={getLivestockImage(
+              title || livestock?.category,
+              livestock?.imageUrl
+            )}
+            alt={`Видео осмотра — ${title}`}
+            scrim
+            rounded="rounded-2xl"
+            className="w-full h-22 sm:h-24 flex flex-col justify-between p-3 relative"
+          >
+            <div className="flex-1 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-full bg-[#fff5e4]/95 text-[#661a21] flex items-center justify-center shadow-md">
+                <Play className="w-4 h-4 fill-[#661a21] ml-0.5" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-semibold text-[#fff5e4] drop-shadow-xs">
+              <span>Видео осмотра · 1:24</span>
+              <span className="font-mono opacity-85">{reportNum}</span>
+            </div>
+          </PhotoPlaceholder>
         </div>
 
         {pdfNotice && (

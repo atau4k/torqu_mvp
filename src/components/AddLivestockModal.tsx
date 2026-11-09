@@ -1,7 +1,18 @@
 import React, { useState } from "react";
 import { Livestock, Language } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
-import { ChevronLeft, ChevronRight, ShieldCheck, Zap } from "lucide-react";
+import {
+  PhotoPlaceholder,
+  TORQU_IMAGES,
+  getLivestockImage,
+} from "./BrandAssets";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Zap,
+  Camera,
+  Video,
+} from "lucide-react";
 
 interface AddLivestockModalProps {
   isOpen: boolean;
@@ -50,7 +61,7 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
       location: region,
       rating: 4.9,
       reviewCount: 38,
-      imageUrl: "",
+      imageUrl: getLivestockImage(`${title} ${category}`),
       age: "4 года",
       videoCount: 5,
       verified: torquInspect,
@@ -124,44 +135,56 @@ export const AddLivestockModal: React.FC<AddLivestockModalProps> = ({
                 </p>
               </div>
 
-              {/* 2x2 Grid of Pure Dashed Placeholders */}
+              {/* 2x2 Grid matching Screen 10: 2 uploaded photos + 2 dashed upload slots */}
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <PhotoPlaceholder
-                    rounded="rounded-[20px]"
-                    className="w-full h-22 sm:h-24"
-                  />
-                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
-                    Главное фото
+                {/* Slot 1: Главное */}
+                <PhotoPlaceholder
+                  src={TORQU_IMAGES.stallionBarn}
+                  alt="Главное фото"
+                  rounded="rounded-[20px]"
+                  className="w-full h-24 sm:h-26 p-2.5 flex items-start justify-start"
+                >
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#fff5e4]/95 text-[#280e12] text-[10px] font-bold shadow-xs">
+                    Главное
                   </span>
-                </div>
-                <div className="space-y-1">
-                  <PhotoPlaceholder
-                    rounded="rounded-[20px]"
-                    className="w-full h-22 sm:h-24"
-                  />
-                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
+                </PhotoPlaceholder>
+
+                {/* Slot 2: Фото сбоку */}
+                <PhotoPlaceholder
+                  src={TORQU_IMAGES.horsePasture}
+                  alt="Фото сбоку"
+                  scrim
+                  rounded="rounded-[20px]"
+                  className="w-full h-24 sm:h-26 p-2.5 flex items-end justify-start"
+                >
+                  <span className="text-[10px] font-bold text-[#fff5e4] drop-shadow-xs">
                     Фото сбоку
                   </span>
-                </div>
-                <div className="space-y-1">
-                  <PhotoPlaceholder
-                    rounded="rounded-[20px]"
-                    className="w-full h-22 sm:h-24"
-                  />
-                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
+                </PhotoPlaceholder>
+
+                {/* Slot 3: Добавить фото (Dashed upload slot) */}
+                <PhotoPlaceholder
+                  dashed
+                  rounded="rounded-[20px]"
+                  className="w-full h-24 sm:h-26 flex flex-col items-center justify-center gap-1.5 text-[#91653d] hover:bg-[#edd8d0]/60 transition-colors cursor-pointer"
+                >
+                  <Camera className="w-5 h-5 text-[#661a21]" />
+                  <span className="text-[11px] font-semibold text-[#280e12]">
                     Добавить фото
                   </span>
-                </div>
-                <div className="space-y-1">
-                  <PhotoPlaceholder
-                    rounded="rounded-[20px]"
-                    className="w-full h-22 sm:h-24"
-                  />
-                  <span className="block text-[10px] font-semibold text-[#91653d] px-1">
+                </PhotoPlaceholder>
+
+                {/* Slot 4: Видео до 30 с (Dashed upload slot) */}
+                <PhotoPlaceholder
+                  dashed
+                  rounded="rounded-[20px]"
+                  className="w-full h-24 sm:h-26 flex flex-col items-center justify-center gap-1.5 text-[#91653d] hover:bg-[#edd8d0]/60 transition-colors cursor-pointer"
+                >
+                  <Video className="w-5 h-5 text-[#661a21]" />
+                  <span className="text-[11px] font-semibold text-[#280e12]">
                     Видео до 30 с
                   </span>
-                </div>
+                </PhotoPlaceholder>
               </div>
 
               {/* Advice Callout matching Screen 10 (Borderless reddish-beige) */}

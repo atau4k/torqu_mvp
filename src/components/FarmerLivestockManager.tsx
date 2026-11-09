@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Livestock, Language, UserProfile } from "../types";
-import { PhotoPlaceholder } from "./BrandAssets";
+import { PhotoPlaceholder, getLivestockImage } from "./BrandAssets";
 import { Plus, Eye, Check } from "lucide-react";
 
 interface FarmerLivestockManagerProps {
@@ -81,6 +81,12 @@ export const FarmerLivestockManager: React.FC<FarmerLivestockManagerProps> = ({
           >
             <div>
               <PhotoPlaceholder
+                src={getLivestockImage(
+                  item.titleRu || item.title || item.category,
+                  item.imageUrl
+                )}
+                alt={item.titleRu || item.title}
+                scrim
                 rounded="rounded-none"
                 className="w-full h-40 p-3 flex items-start justify-between"
               >
