@@ -12,6 +12,7 @@ import { ProfileView } from "./components/ProfileView";
 import { FarmerOrdersView } from "./components/FarmerOrdersView";
 import { FarmerLivestockManager } from "./components/FarmerLivestockManager";
 import { SellerChatsView } from "./components/SellerChatsView";
+import { DesktopNativeApp } from "./components/DesktopNativeApp";
 import { GeminiSparkIcon, TORQU_IMAGES } from "./components/BrandAssets";
 import {
   Livestock,
@@ -577,9 +578,40 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-[#fff5e4] text-[#280e12] flex flex-col overflow-x-hidden">
-      {/* Top Header (Maroon Torqu Logo only, no Buyer/Seller switch) */}
-      <Header
+    <div className="min-h-screen bg-[#fff5e4] text-[#280e12]">
+      {/* ================= DESKTOP-NATIVE UI (>= 1024px) ================= */}
+      <DesktopNativeApp
+        userRole={userRole}
+        userProfile={userProfile}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        livestockList={livestockList}
+        favoriteIds={favoriteIds}
+        onToggleFavorite={handleToggleFavorite}
+        orders={orders}
+        sellerThreads={sellerThreads}
+        activeSellerThreadId={activeSellerThreadId}
+        onSelectSellerThread={(id) => {
+          setActiveSellerThreadId(id);
+          if (id) {
+            setSellerThreads((prev) =>
+              prev.map((t) => (t.id === id ? { ...t, unreadCount: 0 } : t))
+            );
+          }
+        }}
+        onSendSellerMessage={handleSendSellerMessage}
+        onBuyLivestock={handleBuyLivestock}
+        onOpenSellerChatFromLot={handleOpenSellerChatFromLot}
+        onRoleChange={handleRoleChange}
+        onOpenRegistration={() => setIsRegistrationOpen(true)}
+        onOpenAddLivestock={() => setIsAddLivestockOpen(true)}
+        onLogout={handleLogout}
+      />
+
+      {/* ================= PHONE / MOBILE UI (< 1024px, UNCHANGED) ================= */}
+      <div className="lg:hidden min-h-screen bg-[#fff5e4] text-[#280e12] flex flex-col overflow-x-hidden">
+        {/* Top Header (Maroon Torqu Logo only, no Buyer/Seller switch) */}
+        <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         language={language}
@@ -982,6 +1014,7 @@ export default function App() {
           )}
         </div>
       </nav>
+      </div>
 
       {/* Screen 01 · Вход / Registration Modal */}
       <RegistrationModal

@@ -7,6 +7,7 @@ import {
   PhotoPlaceholder,
   TORQU_IMAGES,
 } from "./BrandAssets";
+import { streamAksakalResponse } from "../utils/aksakalEngine";
 import { ChevronLeft, Send } from "lucide-react";
 
 interface AksakalChatModalProps {
@@ -127,105 +128,37 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
     setIsLoading(true);
 
     const streamMsgId = "ak-stream-" + Date.now();
+    let addedBubble = false;
 
     try {
-      const res = await fetch("/api/aksakal-chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          conversationHistory: historySnapshot,
-          language: "ru",
-          stream: true,
-        }),
-      });
-
-      const contentType = res.headers.get("content-type") || "";
-
-      if (contentType.includes("text/event-stream") && res.body) {
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder("utf-8");
-        let accumulated = "";
-        let buffer = "";
-        let addedBubble = false;
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line.startsWith("data:")) continue;
-            const payload = line.slice(5).trim();
-            if (payload === "[DONE]") break;
-
-            try {
-              const parsed = JSON.parse(payload);
-              if (parsed.text) {
-                accumulated += parsed.text;
-                if (!addedBubble) {
-                  addedBubble = true;
-                  setIsLoading(false);
-                  setMessages((prev) => [
-                    ...prev,
-                    {
-                      id: streamMsgId,
-                      sender: "aksakal",
-                      text: accumulated,
-                      timestamp: nowTime,
-                      source: parsed.source || "gemini-ai",
-                      model: parsed.model || "gemini-3.1-flash-lite",
-                      provider: "gemini",
-                    },
-                  ]);
-                } else {
-                  const currentText = accumulated;
-                  setMessages((prev) =>
-                    prev.map((m) =>
-                      m.id === streamMsgId ? { ...m, text: currentText } : m
-                    )
-                  );
-                }
-              }
-            } catch {}
+      await streamAksakalResponse({
+        text,
+        history: historySnapshot,
+        onToken: (currentText) => {
+          if (!addedBubble) {
+            addedBubble = true;
+            setIsLoading(false);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: streamMsgId,
+                sender: "aksakal",
+                text: currentText,
+                timestamp: nowTime,
+                source: "gemini-ai",
+                model: "gemini-3.8-flash",
+                provider: "gemini",
+              },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamMsgId ? { ...m, text: currentText } : m
+              )
+            );
           }
-        }
-
-        if (accumulated.trim()) {
-          return;
-        }
-      }
-
-      const data = await res.json();
-      if (data && data.reply) {
-        const aksakalReply: ChatMessage = {
-          id: "ak-" + Date.now(),
-          sender: "aksakal",
-          text: data.reply,
-          timestamp: nowTime,
-          source: data.source || "gemini-ai",
-          model: data.model,
-          provider: data.activeProvider,
-        };
-        setMessages((prev) => [...prev, aksakalReply]);
-      } else {
-        throw new Error("Empty reply");
-      }
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: "err-" + Date.now(),
-          sender: "aksakal",
-          text: "**Расчёт веса и устуканов:**\n- Норма на тое: **450–500 г** чистого мяса на гостя (1 табак на 10–12 человек).\n- **Жеребец / Конь (400–420 кг живого веса)** даёт ~210–230 кг чистого мяса + казы-карта и чучук.\n- **Овца / Баран (60–65 кг живого веса)** даёт ~32–36 кг мяса и **12 основных устуканов** (баш, жамбаш, кашка жилик, жото жилик, каржилик, далы, кабырга, куйрук).",
-          timestamp: nowTime,
-          source: "cultural-knowledge-base",
         },
-      ]);
+      });
     } finally {
       setIsLoading(false);
     }
