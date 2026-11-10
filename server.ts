@@ -3,6 +3,12 @@ import path from "path";
 import fs from "fs";
 import dotenv from "dotenv";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import {
+  AKSAKAL_JILIK_KNOWLEDGE,
+  AKSAKAL_REDIRECT_MESSAGE,
+  isRelevantAksakalQuery,
+  generateLocalAksakalReply,
+} from "./src/utils/aksakalEngine";
 
 dotenv.config();
 
@@ -818,16 +824,48 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     } catch {}
   }
 
-  const systemPrompt = `Ты — AI-Аксакал, главный цифровой эксперт платформы Torqu по традициям Кыргызстана (той, кыз узатуу, куран окутуу, туулган кун), зоотехническому расчёту скота и распределению устуканов.
+  // Strict relevance check: if the user asks an off-topic question, redirect immediately
+  if (!isRelevantAksakalQuery(message)) {
+    if (req.body.stream === true) {
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+      res.write(
+        `data: ${JSON.stringify({
+          text: AKSAKAL_REDIRECT_MESSAGE,
+          source: "domain-guard",
+          model: "aksakal-guard",
+        })}\n\n`
+      );
+      res.write("data: [DONE]\n\n");
+      return res.end();
+    }
 
-ПРАВИЛА ОТВЕТА (ВАЖНО ДЛЯ БЫСТРОГО МОБИЛЬНОГО ЧАТА):
-1. Отвечай ТОЛЬКО на русском языке, уважительно на «Вы» (никогда не используй слова «балам», «айланайын», «дорогой»).
-2. Пиши лаконично, чётко и по делу: 3–6 предложений или структурированный список из 3–4 пунктов. Без длинных вступлений и «воды».
-3. Нормы расчёта скота и мяса:
-   - На той: 450–500 г чистого мяса на гостя (1 табак на 10–12 человек). На куран окутуу: 300–350 г на гостя.
-   - Выход чистого мяса: 55–60% от живого веса. Конь/байтал (380–420 кг живого веса) даёт ~210–230 кг мяса + казы-карта и 24 устукана. Бык (200–220 кг) даёт ~120–130 кг мяса. Баран Арашан/Гиссар (65–80 кг) даёт ~36–45 кг мяса и 12 основных устуканов.
-   - Иерархия устуканов: баш, жамбаш, кашка жилик, жото жилик, каржилик, далы, кабырга, күйөө төш, куймулчак.
-4. Если вопрос на общую тему — дай короткий точный ответ в 2–3 предложениях и мягко свяжи с выбором проверенного скота на Torqu.`;
+    return res.json({
+      success: true,
+      reply: AKSAKAL_REDIRECT_MESSAGE,
+      source: "domain-guard",
+      model: "aksakal-guard",
+      activeProvider: "guard",
+    });
+  }
+
+  const systemPrompt = `Ты — AI-Аксакал, главный цифровой эксперт платформы Torqu по традициям Кыргызстана (той, кыз узатуу, куран окутуу, туулган кун), зоотехническому расчёту скота и правилам подачи 12 жиликов и устуканов.
+
+СТРОГИЕ ПРАВИЛА ОТВЕТА:
+1. Отвечай ТОЛЬКО на релевантные вопросы, связанные с:
+   - выбором и расчётом скота (кони, быки/КРС, бараны/овцы, козы), выходом чистого мяса, живым весом;
+   - кыргызскими традициями проведения мероприятий (той, кыз узатуу, куран окутуу, аш, туулган кун, шерине, бата);
+   - системой 12 жиликов и устуканов, а также региональными особенностями их подачи (Ош, Баткен, Талас, Иссык-Куль, Джалал-Абад, Нарын, Чуй);
+   - покупкой, проверкой качества инспектором Torqu, безопасной сделкой и доставкой скота на платформе Torqu.
+   Если вопрос НЕ относится к этим темам — вежливо откажись отвечать на постороннюю тему и перенаправь пользователя к выбору скота, расчёту мяса на той или традициям раздачи жиликов и устуканов.
+2. Отвечай ТОЛЬКО на русском языке, уважительно на «Вы» (никогда не используй слова «балам», «айланайын», «дорогой»).
+3. Пиши лаконично, чётко и структурированно.
+4. Нормы расчёта скота и мяса:
+   - На той: 450–500 г чистого мяса на гостя (1 табак на 10–12 человек). На куран окутуу: 350–380 г на гостя.
+   - Выход чистого мяса: 54–57% от живого веса. Конь/жеребец (400–420 кг живого веса) даёт ~225–235 кг мяса + казы-карта и уча. Бык (340–360 кг) даёт ~195 кг мяса. Баран Арашан/Гиссар (65–80 кг) даёт ~35–44 кг мяса и ровно 12 парных жиликов.
+
+${AKSAKAL_JILIK_KNOWLEDGE}`;
 
   // SSE Streaming endpoint support when client passes stream: true
   if (req.body.stream === true) {
@@ -1034,199 +1072,8 @@ app.post(["/api/aksakal-chat", "/aksakal-chat"], async (req, res) => {
     }
   }
 
-  // Smart Contextual Zootechnical & Cultural AI Engine
-  const lowerMsg = message.toLowerCase();
-  let reply = "";
-
-  // Distinguish animal weight (e.g. "420 кг") vs guest count (e.g. "150 гостей")
-  const weightMatch = lowerMsg.match(/(\d+)\s*(кг|кило)/);
-  const explicitGuestMatch = lowerMsg.match(
-    /(\d+)\s*(киши|адам|человек|гост|чел|персон)/
-  );
-  const standaloneNumberMatch =
-    !weightMatch && !explicitGuestMatch ? lowerMsg.match(/\b(\d{2,4})\b/) : null;
-
-  const detectedWeightKg = weightMatch ? parseInt(weightMatch[1], 10) : 0;
-  const detectedGuests = explicitGuestMatch
-    ? parseInt(explicitGuestMatch[1], 10)
-    : standaloneNumberMatch
-    ? parseInt(standaloneNumberMatch[1], 10)
-    : 0;
-
-  // 1. Table / Tabak Ustukan Distribution ("Распределение", "по столам", "табак")
-  if (
-    lowerMsg.includes("распредел") ||
-    lowerMsg.includes("по столам") ||
-    lowerMsg.includes("табак")
-  ) {
-    const guestCount = detectedGuests > 0 ? detectedGuests : 150;
-    const tabakCount = Math.max(2, Math.round(guestCount / 11));
-    reply =
-      `**Распределение устуканов на ${guestCount} гостей (${tabakCount} столов / табаков по 10–12 человек):**\n\n` +
-      `- **Почётный табак № 1 (Аксакалы, башкы кудалар):** **Баш** (голова барана — старшему мужчине), **Жамбаш** (тазовая кость коня и барана), отборная нарезка **казы-карта** и **чучук**.\n` +
-      `- **Табаки № 2–4 (Сваты и старшие родственники):** **Кашка жилик** (бедренная кость), **Жото жилик** (большая берцовая кость), **Куймулчак** (крестец с курдюком — для главных кудагый и байбиче).\n` +
-      `- **Табак молодых / жениха (Күйөө табак):** **Төш** (грудинка — строго жениху) и **Каржилик** (лучевая кость).\n` +
-      `- **Гостевые табаки № 5–${tabakCount}:** **Далы** (лопатка), **Кабырга** (мясистые рёбра по 2–3 штуки на табак), **Омуртка** (позвоночник) + щедрая нарезка мяса (тууралган эт) и по 6–8 кружков чучука на каждый стол.\n\n` +
-      `Для ${tabakCount} полноценных табаков без нехватки почётных костей оптимально взять **1 жеребца/коня (400–420 кг)** + **5–6 упитанных овец** из проверенного каталога Torqu.`;
-  }
-  // 2. Specific Animal Weight / Meat Yield Query (e.g., "Сколько чистого мяса с коня 420 кг?")
-  else if (
-    detectedWeightKg > 0 ||
-    lowerMsg.includes("сколько чистого мяса") ||
-    lowerMsg.includes("выход мяса")
-  ) {
-    const weight = detectedWeightKg > 0 ? detectedWeightKg : 420;
-    const isHorse =
-      lowerMsg.includes("кон") ||
-      lowerMsg.includes("жереб") ||
-      lowerMsg.includes("кобыл") ||
-      lowerMsg.includes("байтал") ||
-      lowerMsg.includes("жылкы") ||
-      weight >= 370;
-    const isSheep =
-      lowerMsg.includes("овц") ||
-      lowerMsg.includes("баран") ||
-      lowerMsg.includes("кочкор") ||
-      weight <= 115;
-
-    const yieldRatio = isSheep ? 0.54 : isHorse ? 0.56 : 0.57;
-    const cleanMeatKg = Math.round(weight * yieldRatio);
-    const delicaciesKg = isHorse ? Math.round(weight * 0.05) : isSheep ? Math.round(weight * 0.08) : 0;
-    const guestsCapacity = Math.round(cleanMeatKg / 0.45);
-
-    if (isHorse) {
-      reply =
-        `**Зоотехнический расчёт выхода мяса для лошади живым весом ${weight} кг:**\n\n` +
-        `- **Чистое мясо на кости (убойный выход ~56%):** **~${cleanMeatKg} кг** отборной конины.\n` +
-        `- **Деликатесы (казы-карта, чучук, жал, жая):** дополнительно **~${delicaciesKg} кг** (при упитанности 4–5 эли).\n` +
-        `- **Комплект устуканов:** **24 почётных устукана** (2 жамбаша, 2 кашка жилика, 2 жото жилика, 2 каржилика, 2 далы, кабырга, уча).\n` +
-        `- **На сколько гостей хватит:** при норме 450 г на человека одного такого коня достаточно на **${guestsCapacity}–${guestsCapacity + 20} гостей** (12–15 табаков).\n\n` +
-        `В каталоге Torqu сейчас доступен проверенный лот **«Жеребец, 4 года» (420 кг, 185 000 с, Иссык-Куль)** с весовым актом инспектора.`;
-    } else if (isSheep) {
-      reply =
-        `**Расчёт выхода мяса для барана/овцы живым весом ${weight} кг:**\n\n` +
-        `- **Чистое мясо на кости:** **~${cleanMeatKg} кг** + курдюк (**~${delicaciesKg} кг**).\n` +
-        `- **Устуканы:** **12 классических устуканов** (баш, 2 жамбаша, 2 кашка жилика, 2 жото жилика, 2 каржилика, 2 далы, куймулчак, төш).\n` +
-        `- **Вместимость:** 1 голова рассчитана на **2–3 табака (25–35 гостей)**.`;
-    } else {
-      reply =
-        `**Расчёт выхода мяса для бычка/КРС живым весом ${weight} кг:**\n\n` +
-        `- **Чистый убойный выход (~57%):** **~${cleanMeatKg} кг** мяса на кости.\n` +
-        `- **Устуканы:** **14 крупных порционных устуканов** + мякоть на бешбармак и куурдак.\n` +
-        `- **На сколько гостей хватит:** оптимально на **${guestsCapacity} гостей**. В каталоге Torqu доступен проверенный лот **«Бычок, 2 года» (360 кг, 142 000 с)**.`;
-    }
-  }
-  // 3. Ustukan Comparison ("Какие устуканы у барана и коня?")
-  else if (lowerMsg.includes("устукан") || lowerMsg.includes("жилик")) {
-    reply =
-      `**Иерархия устуканов у барана и коня (строго по обычаям):**\n\n` +
-      `- **Главные почётные устуканы (аксакалам и башкы куда):** **Баш** (голова барана — подаётся только у овец/коз), **Уча / Жамбаш** (тазовая кость), **Кашка жилик** (бедренная кость).\n` +
-      `- **Средние почётные устуканы (уважаемым родственникам):** **Жото жилик** (голень), **Каржилик** (предплечье — оберег в дороге), **Далы** (лопатка).\n` +
-      `- **Особые адресные устуканы:** **Куймулчак** (крестец) — старшим женщинам (байбиче, кудагый); **Төш** (грудинка) — жениху (күйөө бала) или замужней дочери.\n` +
-      `- **Отличие коня от барана:** у коня голова на стол не подаётся, но конь даёт **24 крупных устукана** и главные деликатесы тоя — **казы-карта, чучук, жал и жая**.`;
-  }
-  // 4. Guest Count & Event Format ("Той, 150 гостей", "Туулган кун", "Куран окутуу")
-  else if (
-    (detectedGuests > 0 && detectedGuests <= 2500) ||
-    lowerMsg.includes("куран") ||
-    lowerMsg.includes("аш") ||
-    lowerMsg.includes("помин") ||
-    lowerMsg.includes("туулган") ||
-    lowerMsg.includes("день рожд") ||
-    lowerMsg.includes("той") ||
-    lowerMsg.includes("свадьб") ||
-    lowerMsg.includes("узатуу")
-  ) {
-    const isKuran =
-      lowerMsg.includes("куран") ||
-      lowerMsg.includes("аш") ||
-      lowerMsg.includes("помин");
-    const isBirthday =
-      lowerMsg.includes("туулган") ||
-      lowerMsg.includes("день рожд") ||
-      (detectedGuests > 0 && detectedGuests <= 65);
-
-    const effectiveGuests =
-      detectedGuests > 0
-        ? detectedGuests
-        : isKuran
-        ? 100
-        : isBirthday
-        ? 50
-        : 150;
-
-    const gramsPerGuest = isKuran ? 0.38 : 0.45;
-    const cleanMeat = Math.ceil(effectiveGuests * gramsPerGuest);
-    const tabaks = Math.max(1, Math.round(effectiveGuests / 11));
-
-    let recommendation = "";
-    let budgetRange = "";
-
-    if (effectiveGuests >= 130) {
-      const extraSheep = Math.max(4, Math.round((effectiveGuests - 100) / 10));
-      recommendation = `**1 взрослый конь / жеребец (400–420 кг)** для основного мяса и казы + **${extraSheep} упитанных овец (от 2 лет)** для подачи баша и парных устуканов на все ${tabaks} табаков`;
-      budgetRange = "235 000 – 255 000 сом";
-    } else if (effectiveGuests >= 75) {
-      recommendation = `**1 упитанный бычок Ала-Тоо (340–360 кг)** или **молодая кобылица (байтал)** + **2–3 барана породы Арашан** для почётных устуканов`;
-      budgetRange = "165 000 – 195 000 сом";
-    } else {
-      const sheepCount = Math.max(1, Math.ceil(effectiveGuests / 25));
-      recommendation = `**${sheepCount} упитанных барана породы Арашан/Гиссар (65–75 кг живого веса каждый)** — дадут по 12 почётных устуканов с головы`;
-      budgetRange = `${(sheepCount * 12000).toLocaleString("ru-RU")} – ${(sheepCount * 28000).toLocaleString("ru-RU")} сом`;
-    }
-
-    const eventName = isKuran
-      ? "Куран окутуу"
-      : isBirthday
-      ? "Туулган кун / семейный той"
-      : "Той";
-
-    reply =
-      `**Расчёт скота на ${eventName} (${effectiveGuests} гостей · ${tabaks} табаков):**\n\n` +
-      `- **Норма чистого мяса:** **${cleanMeat} кг** (по ${Math.round(gramsPerGuest * 1000)} г на гостя).\n` +
-      `- **Рекомендуемый выбор по обычаям:** ${recommendation}.\n` +
-      `- **Ориентировочный бюджет на Torqu:** **${budgetRange}** (прямая цена от фермера + безопасная сделка).\n\n` +
-      `Нажмите **«Подобрать лоты»**, чтобы сразу перейти к проверенным лотам в каталоге, или спросите про **распределение устуканов по табакам**.`;
-  }
-  // 5. Prices & Catalog inquiry
-  else if (
-    lowerMsg.includes("цен") ||
-    lowerMsg.includes("скольк") ||
-    lowerMsg.includes("стоим") ||
-    lowerMsg.includes("каталог") ||
-    lowerMsg.includes("лот")
-  ) {
-    reply =
-      `**Актуальные прямые цены от фермеров в каталоге Torqu:**\n\n` +
-      `- **Жеребец, 4 года (Кыргызская порода, 420 кг, Иссык-Куль):** **185 000 с** (~235 кг чистого мяса + казы).\n` +
-      `- **Бычок, 2 года (порода Ала-Тоо, 360 кг, Нарын):** **142 000 с** (~195 кг чистого мяса).\n` +
-      `- **Овцы, 12 голов (Арашанская порода, 65 кг, Чуй):** **9 800 с** за голову.\n` +
-      `- **Козы, 5 голов (Горная порода, 48 кг, Талас):** **7 500 с** за голову.\n\n` +
-      `Каждый лот прошёл выездной осмотр инспектора Torqu (ветпаспорт, бирка, взвешивание на ферме). Деньги хранятся на гарантийном счёте до вашей приёмки.`;
-  }
-  // 6. Delivery & Inspection / Escrow inquiry
-  else if (
-    lowerMsg.includes("достав") ||
-    lowerMsg.includes("провер") ||
-    lowerMsg.includes("инспект") ||
-    lowerMsg.includes("оплат") ||
-    lowerMsg.includes("гарант")
-  ) {
-    reply =
-      `**Как работает проверка качества и безопасная сделка на Torqu:**\n\n` +
-      `- **Выездной осмотр до сделки:** Инспектор Torqu проверяет ветпаспорт, совпадение бирки, возраст по зубам и взвешивает скот на ферме (формируется фото- и видеоотчёт).\n` +
-      `- **Безопасная оплата:** Средства резервируются на гарантийном счёте Torqu и переводятся фермеру только после того, как вы примете скот.\n` +
-      `- **Логистика:** Доставка специализированным скотовозом прямо до вашего адреса с отслеживанием времени прибытия.`;
-  }
-  // 7. General / Greeting / Custom query
-  else {
-    reply =
-      `Приветствую вас! Я — **AI-Аксакал**, эксперт Torqu по кыргызским традициям и расчёту скота.\n\n` +
-      `Напишите **формат мероприятия и число гостей** (например: *«Той на 150 гостей»*, *«Куран окутуу на 100 человек»* или *«Туулган кун на 50 гостей»*), и я рассчитаю:\n` +
-      `- Точный объём чистого мяса и живой вес скота;\n` +
-      `- Какие виды животных выбрать по обычаям;\n` +
-      `- Как распределить устуканы (баш, жамбаш, кашка жилик, төш, куймулчак) по гостевым табакам.`;
-  }
+  // Smart Contextual Zootechnical & Cultural AI Engine (uses authoritative 12 Jiliks + 7-region Ustukan knowledge base)
+  const reply = generateLocalAksakalReply(message);
 
   // If client requested SSE streaming, stream the smart response smoothly
   if (req.body.stream === true) {
