@@ -1745,10 +1745,12 @@ app.post(["/api/livestock", "/livestock"], (req, res) => {
     imageUrl:
       body.imageUrl ||
       (body.category === "sheep"
-        ? "https://images.unsplash.com/photo-1484557052118-f32bd25b45b5?auto=format&fit=crop&w=800&q=80"
+        ? "/src/assets/images/hissar_sheep_flock_1794235374107.jpg"
+        : body.category === "goats"
+        ? "/src/assets/images/kyrgyz_mountain_goats_1794238965126.jpg"
         : body.category === "horses"
-        ? "https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&w=800&q=80"
-        : "https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=800&q=80"),
+        ? "/src/assets/images/kyrgyz_stallion_barn_1794235372825.jpg"
+        : "/src/assets/images/alatau_bull_barn_1794235376161.jpg"),
     age: body.age || "3 жаш",
     verified: true,
     healthStatus: "Вет. инспекциядан өткөн",
@@ -1788,6 +1790,7 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
+    app.use("/src/assets", express.static(path.join(process.cwd(), "src", "assets")));
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));

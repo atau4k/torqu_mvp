@@ -1,4 +1,10 @@
 import React from "react";
+import stallionBarnImg from "../assets/images/kyrgyz_stallion_barn_1794235372825.jpg";
+import sheepFlockImg from "../assets/images/hissar_sheep_flock_1794235374107.jpg";
+import bullBarnImg from "../assets/images/alatau_bull_barn_1794235376161.jpg";
+import horsePastureImg from "../assets/images/kyrgyz_horse_pasture_1794235376995.jpg";
+import goatFlockImg from "../assets/images/kyrgyz_mountain_goats_1794238965126.jpg";
+import aksakalAvatarImg from "../assets/images/aksakal_elder_portrait_1794235378170.jpg";
 
 interface TorquLogoProps {
   className?: string;
@@ -113,20 +119,32 @@ export const GeminiSparkIcon: React.FC<GeminiSparkIconProps> = ({
 );
 
 export const TORQU_IMAGES = {
-  stallionBarn: "/src/assets/images/kyrgyz_stallion_barn_1794235372825.jpg",
-  sheepFlock: "/src/assets/images/hissar_sheep_flock_1794235374107.jpg",
-  bullBarn: "/src/assets/images/alatau_bull_barn_1794235376161.jpg",
-  horsePasture: "/src/assets/images/kyrgyz_horse_pasture_1794235376995.jpg",
-  goatFlock: "/src/assets/images/kyrgyz_mountain_goats_1794238965126.jpg",
-  aksakalAvatar: "/src/assets/images/aksakal_elder_portrait_1794235378170.jpg",
+  stallionBarn: stallionBarnImg,
+  sheepFlock: sheepFlockImg,
+  bullBarn: bullBarnImg,
+  horsePasture: horsePastureImg,
+  goatFlock: goatFlockImg,
+  aksakalAvatar: aksakalAvatarImg,
 } as const;
+
+export function resolveBundledImage(rawUrl?: string): string | undefined {
+  if (!rawUrl || !rawUrl.trim()) return undefined;
+  if (rawUrl.includes("kyrgyz_stallion_barn")) return TORQU_IMAGES.stallionBarn;
+  if (rawUrl.includes("hissar_sheep_flock")) return TORQU_IMAGES.sheepFlock;
+  if (rawUrl.includes("alatau_bull_barn")) return TORQU_IMAGES.bullBarn;
+  if (rawUrl.includes("kyrgyz_horse_pasture")) return TORQU_IMAGES.horsePasture;
+  if (rawUrl.includes("kyrgyz_mountain_goats")) return TORQU_IMAGES.goatFlock;
+  if (rawUrl.includes("aksakal_elder_portrait")) return TORQU_IMAGES.aksakalAvatar;
+  return rawUrl;
+}
 
 export function getLivestockImage(
   titleOrCategory?: string,
   explicitUrl?: string
 ): string {
-  if (explicitUrl && explicitUrl.trim() && !explicitUrl.includes("unsplash.com")) {
-    return explicitUrl;
+  const mappedExplicit = resolveBundledImage(explicitUrl);
+  if (mappedExplicit && !mappedExplicit.includes("unsplash.com")) {
+    return mappedExplicit;
   }
   const q = (titleOrCategory || "").toLowerCase();
   if (q.includes("коз") || q.includes("goat") || q.includes("эчки")) {
@@ -197,7 +215,7 @@ export const PhotoPlaceholder: React.FC<PhotoPlaceholderProps> = ({
     );
   }
 
-  const resolvedSrc = src || TORQU_IMAGES.stallionBarn;
+  const resolvedSrc = resolveBundledImage(src) || TORQU_IMAGES.stallionBarn;
 
   return (
     <div
