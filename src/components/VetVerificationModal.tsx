@@ -23,6 +23,7 @@ interface VetVerificationModalProps {
 export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
   isOpen,
   onClose,
+  language,
   userRole = "buyer",
   livestock,
   onBuyLivestock,
@@ -31,12 +32,19 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isKy = language === "ky";
   const title = livestock
-    ? livestock.titleRu || livestock.title
+    ? isKy
+      ? livestock.titleKy || livestock.title
+      : livestock.titleRu || livestock.title
+    : isKy
+    ? "Айгыр, 4 жаш"
     : "Жеребец, 4 года";
 
   const farmLine = livestock
-    ? `${livestock.seller.farmName} · ${livestock.regionRu || livestock.region}`
+    ? `${livestock.seller.farmName} · ${isKy ? livestock.regionKy || livestock.region : livestock.regionRu || livestock.region}`
+    : isKy
+    ? "«Ак-Булак» фермасы · Ысык-Көл"
     : "Ферма «Ак-Булак» · Иссык-Куль";
 
   const inspectionDate = livestock?.inspectionDate || "28.10.2026";
@@ -45,49 +53,79 @@ export const VetVerificationModal: React.FC<VetVerificationModalProps> = ({
   const weightKg = livestock?.liveWeightKg || 420;
   const ageText = livestock?.age || "4 года";
 
-  const checklistRows = [
-    {
-      title: "Ветеринарный паспорт",
-      subtitle: "Прививки актуальны",
-      rightValue: null,
-    },
-    {
-      title: "Бирка и идентификация",
-      subtitle: "Совпадает с документами",
-      rightValue: null,
-    },
-    {
-      title: "Вес",
-      subtitle: "Весы на ферме",
-      rightValue: `${weightKg} кг`,
-    },
-    {
-      title: "Возраст",
-      subtitle: "По зубам и документам",
-      rightValue: ageText,
-    },
-    {
-      title: "Осмотр здоровья",
-      subtitle: "Признаков болезней нет",
-      rightValue: null,
-    },
-  ];
+  const checklistRows = isKy
+    ? [
+        {
+          title: "Ветеринардык паспорт",
+          subtitle: "Эмдөөлөрү жарактуу",
+          rightValue: null,
+        },
+        {
+          title: "Бирка жана идентификация",
+          subtitle: `№ ${livestock?.earTagNumber || "KG-1042"} · дал келет`,
+          rightValue: null,
+        },
+        {
+          title: "Салмагы",
+          subtitle: "Фермадагы тараза",
+          rightValue: `${weightKg} кг`,
+        },
+        {
+          title: "Жашы",
+          subtitle: "Тиши жана документтери боюнча",
+          rightValue: ageText,
+        },
+        {
+          title: "Ден соолук кароосу",
+          subtitle: "Оору белгилери жок",
+          rightValue: null,
+        },
+      ]
+    : [
+        {
+          title: "Ветеринарный паспорт",
+          subtitle: "Прививки актуальны",
+          rightValue: null,
+        },
+        {
+          title: "Бирка и идентификация",
+          subtitle: `№ ${livestock?.earTagNumber || "KG-1042"} · совпадает`,
+          rightValue: null,
+        },
+        {
+          title: "Вес",
+          subtitle: "Весы на ферме",
+          rightValue: `${weightKg} кг`,
+        },
+        {
+          title: "Возраст",
+          subtitle: "По зубам и документам",
+          rightValue: ageText,
+        },
+        {
+          title: "Осмотр здоровья",
+          subtitle: "Признаков болезней нет",
+          rightValue: null,
+        },
+      ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
-      <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-auto sm:rounded-[36px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden px-4 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] sm:pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-4 space-y-2.5">
-        {/* Top Bar: < Отчёт о проверке */}
+      <div className="relative w-full max-w-[430px] h-[100dvh] max-h-[100dvh] sm:h-auto sm:rounded-[34px] bg-white shadow-2xl flex flex-col justify-between overflow-hidden px-4 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] sm:pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-4 space-y-3">
+        {/* Top Bar: explicit high-contrast Back button >=48x48 */}
         <div className="flex items-center gap-3 shrink-0">
           <button
+            id="btn-vet-back"
             type="button"
             onClick={onClose}
-            aria-label="Назад"
-            className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] active:scale-[0.98] transition-all cursor-pointer"
+            aria-label={language === "ky" ? "Артка" : "Назад"}
+            className="min-w-[48px] min-h-[48px] px-3.5 rounded-full bg-[#280e12] text-[#fff5e4] font-bold text-sm flex items-center justify-center gap-1 hover:bg-[#661a21] active:scale-[0.98] transition-all cursor-pointer shadow-sm"
           >
             <ChevronLeft className="w-5 h-5" />
+            <span>{language === "ky" ? "Артка" : "Назад"}</span>
           </button>
-          <h2 className="text-base font-extrabold text-[#280e12]">
-            Отчёт о проверке
+          <h2 className="text-base sm:text-lg font-extrabold text-[#280e12]">
+            {language === "ky" ? "Текшерүү отчёту" : "Отчёт о проверке"}
           </h2>
         </div>
 

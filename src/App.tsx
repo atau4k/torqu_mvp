@@ -13,7 +13,9 @@ import { FarmerOrdersView } from "./components/FarmerOrdersView";
 import { FarmerLivestockManager } from "./components/FarmerLivestockManager";
 import { SellerChatsView } from "./components/SellerChatsView";
 import { DesktopNativeApp } from "./components/DesktopNativeApp";
+import { EscrowCheckoutModal } from "./components/EscrowCheckoutModal";
 import { GeminiSparkIcon, TORQU_IMAGES } from "./components/BrandAssets";
+import { getUI } from "./utils/i18n";
 import {
   Livestock,
   Language,
@@ -24,7 +26,6 @@ import {
 } from "./types";
 import {
   LayoutGrid,
-  ClipboardList,
   MessageCircle,
   User,
   Home,
@@ -37,19 +38,20 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     id: "live-1",
     title: "Жеребец, 4 года",
     titleRu: "Жеребец, 4 года",
-    titleKy: "Жеребец, 4 года",
+    titleKy: "Айгыр, 4 жаш",
     category: "horses",
     breed: "Кыргызская порода",
     liveWeightKg: 420,
     cleanMeatKg: 235,
     priceKgs: 185000,
     region: "Issyk-Kul",
-    regionKy: "Иссык-Куль",
+    regionKy: "Ысык-Көл",
     regionRu: "Иссык-Куль",
     location: "Иссык-Куль · Чолпон-Ата",
     imageUrl: TORQU_IMAGES.stallionBarn,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1042",
+    earTagNumber: "KG-IK-1042",
     vetInspector: "А. Токтогулов",
     inspectionDate: "28.10.2026",
     reportNumber: "№ 1042",
@@ -59,7 +61,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     age: "4 года",
     videoCount: 5,
     ustukanCount: 24,
-    eventSuitability: ["Той", "Куран окутуу", "Аш"],
+    eventSuitability: ["Той", "Куран окутуу", "Аш", "Кудай тамак"],
     rating: 4.9,
     reviewCount: 38,
     seller: {
@@ -81,19 +83,20 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     id: "live-2",
     title: "Овцы, 12 голов",
     titleRu: "Овцы, 12 голов",
-    titleKy: "Овцы, 12 голов",
+    titleKy: "Койлор, 12 баш",
     category: "sheep",
     breed: "Арашанская порода",
     liveWeightKg: 65,
     cleanMeatKg: 35,
     priceKgs: 9800,
     region: "Chuy",
-    regionKy: "Чуй",
+    regionKy: "Чүй",
     regionRu: "Чуй",
     location: "Чуйская область · Сокулук",
     imageUrl: TORQU_IMAGES.sheepFlock,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1048",
+    earTagNumber: "KG-CH-1048",
     vetInspector: "А. Токтогулов",
     inspectionDate: "29.10.2026",
     reportNumber: "№ 1048",
@@ -103,7 +106,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     age: "2 года",
     videoCount: 4,
     ustukanCount: 12,
-    eventSuitability: ["Той", "Туулган кун", "Куран окутуу"],
+    eventSuitability: ["Той", "Туулган кун", "Куран окутуу", "Кудай тамак"],
     rating: 4.9,
     reviewCount: 31,
     seller: {
@@ -122,10 +125,55 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     ],
   },
   {
+    id: "live-5",
+    title: "Кочкор Арашан, 2 года",
+    titleRu: "Кочкор Арашан, 2 года",
+    titleKy: "Арашан кочкор, 2 жаш",
+    category: "sheep",
+    breed: "Арашанская порода",
+    liveWeightKg: 74,
+    cleanMeatKg: 40,
+    priceKgs: 14500,
+    region: "Chuy",
+    regionKy: "Чүй",
+    regionRu: "Чуй",
+    location: "Чуйская область · Кант",
+    imageUrl: TORQU_IMAGES.sheepFlock,
+    verified: true,
+    vetCertificateNumber: "KG-VET-2026-1074",
+    earTagNumber: "KG-CH-1074",
+    vetInspector: "А. Токтогулов",
+    inspectionDate: "30.10.2026",
+    reportNumber: "№ 1074",
+    deliveryFeeKgs: 2500,
+    bodyConditionScore: "9.4 / 10",
+    healthStatus: "Признаков болезней нет",
+    age: "2 года",
+    videoCount: 3,
+    ustukanCount: 12,
+    eventSuitability: ["Той", "Кудай тамак", "Туулган кун"],
+    rating: 5.0,
+    reviewCount: 27,
+    seller: {
+      id: "seller-5",
+      name: "Уланбек Сыдыков",
+      farmName: "Ферма «Кант Береке»",
+      trustScore: 5.0,
+      dealsCompleted: 46,
+      memberSince: "2025",
+      phone: "+996 500 778 899",
+      badge: "Проверено Torqu",
+      isVerifiedSupplier: true,
+    },
+    vaccines: [
+      { name: "Ветеринарный паспорт", date: "30.10.2026", status: "valid" },
+    ],
+  },
+  {
     id: "live-3",
     title: "Бычок, 2 года",
     titleRu: "Бычок, 2 года",
-    titleKy: "Бычок, 2 года",
+    titleKy: "Букачар, 2 жаш",
     category: "bulls",
     breed: "Ала-Тоо",
     liveWeightKg: 360,
@@ -138,6 +186,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     imageUrl: TORQU_IMAGES.bullBarn,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1055",
+    earTagNumber: "KG-NR-1055",
     vetInspector: "Б. Касымов",
     inspectionDate: "27.10.2026",
     reportNumber: "№ 1055",
@@ -147,7 +196,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     age: "2 года",
     videoCount: 3,
     ustukanCount: 14,
-    eventSuitability: ["Той", "Куран окутуу"],
+    eventSuitability: ["Той", "Куран окутуу", "Кудай тамак"],
     rating: 4.8,
     reviewCount: 23,
     seller: {
@@ -169,7 +218,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     id: "live-4",
     title: "Козы, 5 голов",
     titleRu: "Козы, 5 голов",
-    titleKy: "Козы, 5 голов",
+    titleKy: "Эчкилер, 5 баш",
     category: "goats",
     breed: "Горная порода",
     liveWeightKg: 48,
@@ -182,6 +231,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     imageUrl: TORQU_IMAGES.goatFlock,
     verified: true,
     vetCertificateNumber: "KG-VET-2026-1061",
+    earTagNumber: "KG-TL-1061",
     vetInspector: "А. Токтогулов",
     inspectionDate: "26.10.2026",
     reportNumber: "№ 1061",
@@ -191,7 +241,7 @@ const INITIAL_LIVESTOCK: Livestock[] = [
     age: "2 года",
     videoCount: 2,
     ustukanCount: 12,
-    eventSuitability: ["Туулган кун"],
+    eventSuitability: ["Туулган кун", "Кудай тамак"],
     rating: 4.7,
     reviewCount: 19,
     seller: {
@@ -262,26 +312,6 @@ const INITIAL_SELLER_THREADS: SellerChatThread[] = [
   },
 ];
 
-const MONTHS_RU = [
-  "янв",
-  "фев",
-  "мар",
-  "апр",
-  "май",
-  "июн",
-  "июл",
-  "авг",
-  "сен",
-  "окт",
-  "ноя",
-  "дек",
-];
-
-function getTodayShortRu(): string {
-  const now = new Date();
-  return `${now.getDate()} ${MONTHS_RU[now.getMonth()]}`;
-}
-
 export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
     try {
@@ -318,8 +348,26 @@ export default function App() {
     return "catalog";
   });
 
-  // Russian-only language state
-  const language: Language = "ru";
+  // Persisted KY / RU language state
+  const [language, setLanguageState] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem("torqu_language");
+      if (saved === "ky" || saved === "ru") return saved;
+    } catch {
+      // ignore
+    }
+    return "ru";
+  });
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang);
+    try {
+      localStorage.setItem("torqu_language", lang);
+      document.documentElement.lang = lang;
+    } catch {
+      // ignore
+    }
+  };
+  const ui = getUI(language);
 
   const [livestockList, setLivestockList] =
     useState<Livestock[]>(INITIAL_LIVESTOCK);
@@ -444,38 +492,19 @@ export default function App() {
     "KG-VET-2026-1042"
   );
   const [isAddLivestockOpen, setIsAddLivestockOpen] = useState(false);
+  const [checkoutLivestock, setCheckoutLivestock] = useState<Livestock | null>(
+    null
+  );
 
-  // Buying a lot from Screen 04 or Screen 05 creates a new order and opens the Orders tab
+  // Buying a lot opens the upgraded Torqu Checkout (inline address, slaughter/ustukan breakdown, escrow info, tracking screen)
   const handleBuyLivestock = (item: Livestock) => {
-    const deliveryFee = item.deliveryFeeKgs ?? 6500;
-    const orderNum = String(1043 + orders.length);
-    const newOrder: OrderItem = {
-      id: orderNum,
-      livestockId: item.id,
-      livestockTitle: item.titleRu || item.title,
-      livestockCategory: item.category,
-      priceKgs: item.priceKgs,
-      deliveryFee,
-      totalAmount: item.priceKgs + deliveryFee,
-      buyerName: userProfile?.name || "Покупатель Torqu",
-      buyerPhone: userProfile?.phone || "+996 700 000 000",
-      sellerName: item.seller.farmName,
-      sellerPhone: item.seller.phone,
-      status: "Confirmed",
-      escrowStatus: "Деньги у Torqu, пока вы не подтвердите приёмку",
-      deliveryType: "Доставка Torqu",
-      deliveryAddress: "г. Бишкек, мкр Джал, 12",
-      eventDate: getTodayShortRu(),
-      eventType: "Доставка Torqu",
-      vetInspectionVerified: item.verified,
-      certificateNumber: item.vetCertificateNumber,
-      createdAt: new Date().toISOString().split("T")[0],
-    };
-
-    setOrders((prev) => [newOrder, ...prev]);
     setSelectedLivestock(null);
     setIsVetModalOpen(false);
-    setActiveTab(userRole === "seller" ? "farmer_orders" : "orders");
+    setCheckoutLivestock(item);
+  };
+
+  const handleOrderCompleted = (newOrder: OrderItem) => {
+    setOrders((prev) => [newOrder, ...prev]);
   };
 
   // Open direct chat with a seller from Screen 04 (only when clicking the chat icon next to the farm)
@@ -608,37 +637,38 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      {/* ================= PHONE / MOBILE UI (< 1024px, UNCHANGED) ================= */}
-      <div className="lg:hidden min-h-screen bg-[#fff5e4] text-[#280e12] flex flex-col overflow-x-hidden">
-        {/* Top Header (Maroon Torqu Logo only, no Buyer/Seller switch) */}
+      {/* ================= PHONE / MOBILE UI (< 1024px) ================= */}
+      <div className="lg:hidden min-h-screen bg-[radial-gradient(circle_at_top_right,#f5e4d7_0%,#fff5e4_45%,#f9eee2_100%)] text-[#280e12] flex flex-col overflow-x-hidden">
+        {/* Top Header (Logo + KY/RU Language Switch + Login) */}
         <Header
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        language={language}
-        onLanguageChange={() => {}}
-        setLanguage={() => {}}
-        userRole={userRole}
-        onRoleChange={handleRoleChange}
-        userProfile={userProfile}
-        onOpenRegistration={() => setIsRegistrationOpen(true)}
-        onOpenVetModal={() => handleOpenVetModal()}
-      />
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          language={language}
+          onLanguageChange={setLanguage}
+          setLanguage={setLanguage}
+          userRole={userRole}
+          onRoleChange={handleRoleChange}
+          userProfile={userProfile}
+          onOpenRegistration={() => setIsRegistrationOpen(true)}
+          onOpenVetModal={() => handleOpenVetModal()}
+        />
 
-      {/* Main Content Container */}
-      <main className="flex-1 max-w-[440px] sm:max-w-3xl w-full mx-auto px-4 pt-2 pb-36">
-        {userRole === "buyer" ? (
-          /* ================= BUYER INTERFACE ================= */
-          <>
-            {!["orders", "chats", "profile"].includes(activeTab) && (
-              <MarketplaceView
-                livestockList={livestockList}
-                onSelectLivestock={(item) => setSelectedLivestock(item)}
-                language={language}
-                onOpenVetModal={() => handleOpenVetModal()}
-                favoriteIds={favoriteIds}
-                onToggleFavorite={handleToggleFavorite}
-              />
-            )}
+        {/* Main Content Container */}
+        <main className="flex-1 max-w-[440px] sm:max-w-3xl w-full mx-auto px-4 pt-3 pb-36">
+          {userRole === "buyer" ? (
+            /* ================= BUYER INTERFACE ================= */
+            <>
+              {!["orders", "chats", "profile"].includes(activeTab) && (
+                <MarketplaceView
+                  livestockList={livestockList}
+                  onSelectLivestock={(item) => setSelectedLivestock(item)}
+                  language={language}
+                  onOpenVetModal={() => handleOpenVetModal()}
+                  favoriteIds={favoriteIds}
+                  onToggleFavorite={handleToggleFavorite}
+                  userRegion={userProfile?.region || "Чуйская область"}
+                />
+              )}
 
             {activeTab === "orders" && (
               <OrdersView
@@ -677,7 +707,7 @@ export default function App() {
                 userProfile={
                   userProfile || {
                     id: "buyer-default",
-                    name: "Покупатель Torqu",
+                    name: language === "ky" ? "Сатып алуучу Torqu" : "Покупатель Torqu",
                     phone: "+996 700 000 000",
                     role: "buyer",
                     region: "Чуйская область",
@@ -686,6 +716,8 @@ export default function App() {
                   }
                 }
                 language={language}
+                onLanguageChange={setLanguage}
+                onBack={() => setActiveTab("catalog")}
                 orders={orders}
                 livestockList={livestockList}
                 onSwitchRole={() => handleRoleChange("seller")}
@@ -739,6 +771,8 @@ export default function App() {
                   }
                 }
                 language={language}
+                onLanguageChange={setLanguage}
+                onBack={() => setActiveTab("farmer_dashboard")}
                 orders={orders}
                 livestockList={livestockList}
                 onSwitchRole={() => handleRoleChange("buyer")}
@@ -789,7 +823,7 @@ export default function App() {
                         isCatalogActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Каталог
+                      {ui.navCatalog}
                     </span>
                   </button>
                 );
@@ -817,7 +851,7 @@ export default function App() {
                         isOrdersActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Заказы
+                      {ui.navOrders}
                     </span>
                   </button>
                 );
@@ -859,7 +893,7 @@ export default function App() {
                         isChatsActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Чаты
+                      {ui.navChats}
                     </span>
                     {unreadSellerCount > 0 && (
                       <span className="absolute top-1 right-1/4 w-2 h-2 rounded-full bg-[#a13949]" />
@@ -890,7 +924,7 @@ export default function App() {
                         isProfileActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Профиль
+                      {ui.navProfile}
                     </span>
                   </button>
                 );
@@ -921,7 +955,7 @@ export default function App() {
                         isDashActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Главная
+                      {ui.navHome}
                     </span>
                   </button>
                 );
@@ -949,7 +983,7 @@ export default function App() {
                         isLotsActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Лоты
+                      {ui.navLots}
                     </span>
                   </button>
                 );
@@ -977,7 +1011,7 @@ export default function App() {
                         isFarmerOrdersActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Заказы
+                      {ui.navOrders}
                     </span>
                   </button>
                 );
@@ -1005,7 +1039,7 @@ export default function App() {
                         isFarmerProfileActive ? "font-extrabold" : "font-normal"
                       }`}
                     >
-                      Профиль
+                      {ui.navProfile}
                     </span>
                   </button>
                 );
@@ -1021,6 +1055,7 @@ export default function App() {
         isOpen={isRegistrationOpen}
         onClose={() => setIsRegistrationOpen(false)}
         language={language}
+        onLanguageChange={setLanguage}
         onRegister={handleRegister}
         initialRole={userRole}
         isSwitching={!!userProfile}
@@ -1041,6 +1076,7 @@ export default function App() {
         onClose={() => setSelectedLivestock(null)}
         language={language}
         userRole={userRole}
+        userRegion={userProfile?.region || "Чуйская область"}
         isFavorite={
           selectedLivestock
             ? favoriteIds.includes(selectedLivestock.id)
@@ -1053,6 +1089,20 @@ export default function App() {
           setSelectedLivestock(null);
           handleOpenVetModal(certNum, item);
         }}
+      />
+
+      {/* Unified Checkout, Cart Breakdown, Escrow Protection & Status Tracking */}
+      <EscrowCheckoutModal
+        livestock={checkoutLivestock}
+        isOpen={!!checkoutLivestock}
+        onClose={() => setCheckoutLivestock(null)}
+        language={language}
+        userProfile={userProfile}
+        onOrderCompleted={handleOrderCompleted}
+        onOpenSellerChat={handleOpenSellerChatFromLot}
+        onGoToOrders={() =>
+          setActiveTab(userRole === "seller" ? "farmer_orders" : "orders")
+        }
       />
 
       {/* Screen 05 · Отчёт о проверке */}

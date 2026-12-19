@@ -45,29 +45,12 @@ const EVENT_PRESET_CHIPS = [
 export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
   isOpen,
   onClose,
+  language,
   initialPrompt,
   onBrowseLots,
 }) => {
+  const isKy = language === "ky";
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    {
-      id: "init-user-1",
-      sender: "user",
-      text: "Планируем той. С чего начать?",
-      timestamp: "14:20",
-    },
-    {
-      id: "init-aksakal-1",
-      sender: "aksakal",
-      text: "Скажите формат и число гостей. Подскажу вид скота, объём и стандарты по обычаям, а также помогу с распределением.",
-      timestamp: "14:20",
-      source: "cultural-knowledge-base",
-    },
-    {
-      id: "init-user-2",
-      sender: "user",
-      text: "Той, 150 гостей",
-      timestamp: "14:21",
-    },
     {
       id: "init-aksakal-plan",
       sender: "aksakal",
@@ -75,17 +58,17 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
       timestamp: "14:21",
       source: "cultural-knowledge-base",
       structuredPlan: {
-        title: "Той · 150 гостей",
+        title: "Той · 150 гостей → ~68 кг мяса (14 табаков)",
         items: [
           {
             count: 1,
-            name: "Конь",
-            subtitle: "взрослый, проверенный",
+            name: "Конь, 420 кг",
+            subtitle: "~235 кг мяса · казы и уча",
           },
           {
             count: 6,
-            name: "Овцы",
-            subtitle: "упитанные, от 2 лет",
+            name: "Овцы от 2 лет",
+            subtitle: "по 12 жиликов в каждой туше",
           },
         ],
       },
@@ -169,14 +152,15 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#280e12]/75 backdrop-blur-xs p-0 sm:p-4 overflow-hidden animate-in fade-in duration-150">
       <div className="relative w-full max-w-[410px] h-[100dvh] max-h-[100dvh] sm:h-[88vh] sm:max-h-[780px] bg-[#fff5e4] sm:rounded-[36px] shadow-2xl flex flex-col overflow-hidden">
-        {/* Top Bar matching Screen 08: < | Dashed Avatar Slot | AI-Аксакал • строго по обычаям | ✦ */}
-        <div className="px-4 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] sm:pt-3.5 pb-3.5 bg-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        {/* Top Bar: 48x48 high-contrast Back button + Aksakal status */}
+        <div className="px-4 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] sm:pt-3.5 pb-3.5 bg-white flex items-center justify-between shrink-0 border-b border-[#f0e0d6]">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               id="btn-close-chat"
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] active:scale-[0.98] transition-all cursor-pointer"
+              aria-label={isKy ? "Артка" : "Назад"}
+              className="min-w-[48px] min-h-[48px] px-3 rounded-full bg-[#280e12] text-[#fff5e4] font-bold text-sm flex items-center justify-center gap-1 hover:bg-[#661a21] active:scale-[0.98] transition-all cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -185,21 +169,23 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
               src={TORQU_IMAGES.aksakalAvatar}
               alt="AI-Аксакал"
               rounded="rounded-full"
-              className="w-9 h-9 shrink-0"
+              className="w-10 h-10 shrink-0"
             />
 
-            <div>
-              <h3 className="text-sm font-extrabold text-[#280e12] leading-tight">
+            <div className="min-w-0">
+              <h3 className="text-base font-extrabold text-[#280e12] leading-tight">
                 AI-Аксакал
               </h3>
-              <div className="flex items-center gap-1 text-[11px] text-[#91653d]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#661a21]" />
-                <span>строго по обычаям</span>
+              <div className="flex items-center gap-1.5 text-xs text-[#91653d]">
+                <span className="w-2 h-2 rounded-full bg-[#661a21]" />
+                <span>
+                  {isKy ? "салт боюнча · кыска жооп" : "коротко и по обычаям"}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#661a21] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-[#f5e6e0] text-[#661a21] flex items-center justify-center shrink-0">
             <GeminiSparkIcon className="w-5 h-5" />
           </div>
         </div>
@@ -213,12 +199,12 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                   key={msg.id}
                   className="bg-white rounded-[24px] p-4 shadow-xs space-y-3 max-w-[92%]"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-extrabold text-[#280e12]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm sm:text-base font-extrabold text-[#661a21] leading-snug">
                       {msg.structuredPlan.title}
                     </span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#f5e6e0] text-[#91653d]">
-                      ПРИМЕР
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#f5e6e0] text-[#91653d] shrink-0">
+                      {isKy ? "ЭСЕП" : "ИТОГ"}
                     </span>
                   </div>
 
@@ -226,16 +212,16 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                     {msg.structuredPlan.items.map((it, i) => (
                       <div
                         key={i}
-                        className="flex items-center gap-3 py-1.5"
+                        className="flex items-center gap-3 py-1.5 px-2.5 rounded-2xl bg-[#fff5e4]"
                       >
-                        <div className="w-8 h-8 rounded-xl bg-[#f5e6e0] text-[#661a21] font-extrabold text-xs flex items-center justify-center shrink-0 tabular-nums">
+                        <div className="w-9 h-9 rounded-xl bg-[#661a21] text-[#fff5e4] font-extrabold text-sm flex items-center justify-center shrink-0 tabular-nums">
                           {it.count}
                         </div>
                         <div>
-                          <div className="text-xs font-bold text-[#280e12]">
+                          <div className="text-sm font-bold text-[#280e12]">
                             {it.name}
                           </div>
-                          <div className="text-[11px] text-[#91653d]">
+                          <div className="text-xs text-[#91653d]">
                             {it.subtitle}
                           </div>
                         </div>
@@ -250,9 +236,9 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                         onClose();
                         onBrowseLots?.();
                       }}
-                      className="py-2.5 px-3 rounded-full bg-[#280e12] hover:bg-[#661a21] text-[#fff5e4] font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
+                      className="min-h-[44px] py-2.5 px-3 rounded-full bg-[#280e12] hover:bg-[#661a21] text-[#fff5e4] font-bold text-xs sm:text-sm active:scale-[0.98] transition-all cursor-pointer"
                     >
-                      Подобрать лоты
+                      {isKy ? "Лот тандоо" : "Подобрать лоты"}
                     </button>
                     <button
                       type="button"
@@ -261,9 +247,9 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
                           "Покажи подробное распределение устуканов на 150 гостей по столам (табакам)"
                         )
                       }
-                      className="py-2.5 px-3 rounded-full bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
+                      className="min-h-[44px] py-2.5 px-3 rounded-full bg-[#f5e6e0] hover:bg-[#edd8d0] text-[#280e12] font-bold text-xs sm:text-sm active:scale-[0.98] transition-all cursor-pointer"
                     >
-                      Распределение
+                      {isKy ? "Устукандар" : "Распределение"}
                     </button>
                   </div>
                 </div>
@@ -371,19 +357,26 @@ export const AksakalChatModal: React.FC<AksakalChatModalProps> = ({
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Quick Questions Bar for Ustukans & Weight (Wrapping without horizontal scroll) */}
-        <div className="px-4 py-2 bg-[#fff5e4] flex flex-wrap items-center gap-1.5 shrink-0">
+        {/* Quick Event & Ustukan Chips */}
+        <div className="px-4 py-2.5 bg-[#fff5e4] flex flex-wrap items-center gap-2 shrink-0 border-t border-[#f0e0d6]/70">
           {[
-            "Какие устуканы у барана и коня?",
-            "Сколько чистого мяса с коня 420 кг?",
+            ...EVENT_PRESET_CHIPS.map((c) => ({ label: c.ru, prompt: c.promptRu })),
+            {
+              label: isKy ? "Койдо 12 жилик" : "12 жиликов барана",
+              prompt: "Какие устуканы у барана и коня?",
+            },
           ].map((q, i) => (
             <button
               key={i}
               type="button"
-              onClick={() => handleSendMessage(q)}
-              className="px-3 py-1 rounded-full bg-[#f5e6e0] text-[#280e12] text-[11px] font-medium hover:bg-[#edd8d0] active:scale-[0.98] cursor-pointer"
+              onClick={() => handleSendMessage(q.prompt)}
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold active:scale-[0.98] cursor-pointer ${
+                i === 0
+                  ? "bg-[#661a21] text-[#fff5e4]"
+                  : "bg-[#f5e6e0] text-[#280e12] hover:bg-[#edd8d0]"
+              }`}
             >
-              {q}
+              {q.label}
             </button>
           ))}
         </div>

@@ -63,6 +63,8 @@ export interface Livestock {
   healthStatus: string;
   bodyConditionScore: string;
   vetCertificateNumber: string;
+  earTagNumber?: string;
+  distanceKm?: number;
   vetInspector: string;
   inspectionDate?: string;
   reportNumber?: string;
@@ -99,6 +101,10 @@ export interface OrderItem {
   livestockTitle: string;
   livestockCategory: string;
   priceKgs: number;
+  slaughterFee?: number;
+  ustukanFee?: number;
+  slaughterIncluded?: boolean;
+  ustukanIncluded?: boolean;
   deliveryFee: number;
   totalAmount: number;
   buyerName: string;
@@ -112,8 +118,11 @@ export interface OrderItem {
   createdAt: string;
   deliveryType: string;
   deliveryAddress: string;
+  distanceKm?: number;
+  estimatedSellerReply?: string;
   vetInspectionVerified: boolean;
   certificateNumber?: string;
+  earTagNumber?: string;
 }
 
 export interface ChatMessage {

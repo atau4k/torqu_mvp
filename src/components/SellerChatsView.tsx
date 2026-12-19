@@ -52,7 +52,8 @@ export const SellerChatsView: React.FC<SellerChatsViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectThread(null)}
-              className="w-9 h-9 rounded-full bg-[#f5e6e0] text-[#280e12] flex items-center justify-center hover:bg-[#edd8d0] transition-all shrink-0 cursor-pointer"
+              aria-label="Назад"
+              className="min-w-[48px] min-h-[48px] rounded-full bg-[#280e12] text-[#fff5e4] flex items-center justify-center hover:bg-[#661a21] transition-all shrink-0 cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
